@@ -1,0 +1,24 @@
+# Environnement Python & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Données brutes téléchargées (régénérées par src/01_fetch_data.py)
+data/raw/
+
+# Fichiers SIG binaires lourds (régénérés par src/02_process_relief.py & src/05_export_qgis_3d.py)
+data/processed/*.tif
+data/processed/*.tif.aux.xml
+data/processed/*.vrt
+data/processed/*.gpkg
+
+# Livrables lourds d'impression et maillages 3D (régénérés par src/03_render_static_map.py & src/05_export_qgis_3d.py)
+output/*.pdf
+output/*.svg
+output/*.png
+output/3d/*.2dm
+output/3d/*.obj
+output/3d/*.stl
+output/3d/*.png

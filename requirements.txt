@@ -1,0 +1,6 @@
+GDAL==3.13.3
+numpy==2.4.5
+pillow==12.2.0
+pycairo==1.29.2
+requests==2.34.2
+lxml==6.1.1

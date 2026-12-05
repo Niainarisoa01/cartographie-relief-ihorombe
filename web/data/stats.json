@@ -1,0 +1,35 @@
+{
+  "region": "Ihorombe",
+  "country": "Madagascar",
+  "crs": "EPSG:32738",
+  "dem_source": "Copernicus DEM GLO-90 (ESA)",
+  "area_km2": 26113.5,
+  "min_elev_m": 185,
+  "max_elev_m": 2615,
+  "mean_elev_m": 822,
+  "median_elev_m": 794,
+  "std_elev_m": 221.7,
+  "districts": [
+    {
+      "name": "Iakora",
+      "area_km2": 4648.9,
+      "min_elev_m": 546,
+      "max_elev_m": 1721,
+      "mean_elev_m": 890
+    },
+    {
+      "name": "Ihosy",
+      "area_km2": 17173.5,
+      "min_elev_m": 185,
+      "max_elev_m": 1572,
+      "mean_elev_m": 809
+    },
+    {
+      "name": "Ivohibe",
+      "area_km2": 4291.4,
+      "min_elev_m": 283,
+      "max_elev_m": 2615,
+      "mean_elev_m": 797
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "crs": "EPSG:32738",
+  "origin_utm": {
+    "x": 617754.59,
+    "y": 7509249.63
+  },
+  "obj_z_exaggeration": 2.0,
+  "vertices": 128950,
+  "triangles": 255029,
+  "grid_step_m": 450
+}

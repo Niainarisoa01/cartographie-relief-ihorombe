@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relief d'Ihorombe (Madagascar) — Visualiseur Cartographique 3D/2D</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <script src="./theme-init.js"></script>
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Contrôles cartographiques">
+      <div class="sidebar-header">
+        <div>
+          <p class="eyebrow">Madagascar — SIG Programmatique</p>
+          <h1 class="app-title">Région d'Ihorombe</h1>
+          <p class="app-subtitle">Copernicus DEM 90 m &amp; OpenStreetMap</p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="themeToggle"
+          aria-label="Basculer le thème clair ou sombre"
+          title="Changer de thème"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+
+      <section class="sidebar-section" aria-labelledby="kpiHeading">
+        <h2 class="section-title" id="kpiHeading">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 17l6-6 4 4 8-8"></path>
+            <path d="M17 7h4v4"></path>
+          </svg>
+          Altimétrie régionale
+        </h2>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Superficie</span>
+            <span class="kpi-value" id="kpiArea">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Alt. moyenne</span>
+            <span class="kpi-value" id="kpiMean">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Alt. min.</span>
+            <span class="kpi-value" id="kpiMin">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Alt. max.</span>
+            <span class="kpi-value" id="kpiMax">--</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sidebar-section" aria-labelledby="cameraHeading">
+        <h2 class="section-title" id="cameraHeading">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"></path>
+            <path d="M12 12l9-4.5M12 12v9M12 12L3 7.5"></path>
+          </svg>
+          Vues &amp; Relief 3D
+        </h2>
+        <div class="preset-list">
+          <button type="button" class="btn btn-primary" id="presetOverview">
+            Vue globale Ihorombe (2D)
+          </button>
+          <button type="button" class="btn" id="presetIsalo3D">
+            Panorama 3D — Massif de l'Isalo
+          </button>
+          <button type="button" class="btn" id="presetIvohibe3D">
+            Panorama 3D — Escarpement d'Ivohibe
+          </button>
+        </div>
+        <div class="range-row">
+          <div class="range-header">
+            <label for="exagSlider">Exagération verticale 3D</label>
+            <span id="exagValue">1.6x</span>
+          </div>
+          <input type="range" id="exagSlider" min="0.5" max="3.0" step="0.1" value="1.6" />
+        </div>
+      </section>
+
+      <section class="sidebar-section" aria-labelledby="layersHeading">
+        <h2 class="section-title" id="layersHeading">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          Couches cartographiques
+        </h2>
+        <div class="layer-list">
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleHypso" checked />
+            <span class="swatch swatch-hypso" aria-hidden="true"></span>
+            <span>Hypsométrie &amp; ombrage</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleDistricts" checked />
+            <span class="swatch swatch-region" aria-hidden="true"></span>
+            <span>Région &amp; districts</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleContours" checked />
+            <span class="swatch swatch-contour" aria-hidden="true"></span>
+            <span>Courbes de niveau (200 m)</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleRoads" checked />
+            <span class="swatch swatch-road" aria-hidden="true"></span>
+            <span>Réseau routier</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleRivers" checked />
+            <span class="swatch swatch-river" aria-hidden="true"></span>
+            <span>Hydrographie</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="togglePlaces" checked />
+            <span class="swatch swatch-place" aria-hidden="true"></span>
+            <span>Localités &amp; sommets</span>
+          </label>
+          <label class="layer-toggle">
+            <input type="checkbox" id="toggleLabels" checked />
+            <span class="swatch swatch-label" aria-hidden="true"></span>
+            <span>Étiquettes &amp; toponymie</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="sidebar-section" aria-labelledby="hypsoHeading">
+        <h2 class="section-title" id="hypsoHeading">Échelle hypsométrique</h2>
+        <div class="hypso-bar" role="img" aria-label="Dégradé d'altitude de 150 mètres à 2400 mètres"></div>
+        <div class="hypso-ticks">
+          <span>150 m</span>
+          <span>700 m</span>
+          <span>1300 m</span>
+          <span>2000+ m</span>
+        </div>
+      </section>
+    </aside>
+
+    <main class="map-stage">
+      <button
+        type="button"
+        class="icon-btn mobile-menu-btn"
+        id="mobileMenuBtn"
+        aria-label="Ouvrir le panneau des couches"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <div id="map" role="region" aria-label="Carte interactive du relief d'Ihorombe"></div>
+
+      <div class="map-title-pill" aria-hidden="true">
+        Relief &amp; Topographie — Région d'Ihorombe, Madagascar
+      </div>
+
+      <article class="inspector-card" id="inspectorCard" hidden>
+        <div class="inspector-header">
+          <h3 class="inspector-title" id="inspectorTitle">Information</h3>
+          <button type="button" class="icon-btn" id="inspectorClose" aria-label="Fermer l'inspecteur">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </article>
+
+      <div class="status-bar" aria-live="polite">
+        <span class="status-badge" id="terrainStatus">Relief prêt</span>
+        <span id="cursorCoords">Lon: -- • Lat: --</span>
+      </div>
+    </main>
+  </div>
+
+  <script src="./vendor/maplibre-gl.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

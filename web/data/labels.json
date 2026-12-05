@@ -1,0 +1,76 @@
+{
+  "districts": [
+    {
+      "name": "District d'Iakora",
+      "lon": 46.63037,
+      "lat": -23.15634
+    },
+    {
+      "name": "District d'Ihosy",
+      "lon": 45.88889,
+      "lat": -22.36413
+    },
+    {
+      "name": "District d'Ivohibe",
+      "lon": 46.95824,
+      "lat": -22.5423
+    }
+  ],
+  "places": [
+    {
+      "name": "Ihosy",
+      "fclass": "town",
+      "is_chef_lieu": true,
+      "lon": 46.12899,
+      "lat": -22.40318
+    },
+    {
+      "name": "Ranohira",
+      "fclass": "town",
+      "is_chef_lieu": false,
+      "lon": 45.41412,
+      "lat": -22.55675
+    },
+    {
+      "name": "Andohanilakaka",
+      "fclass": "town",
+      "is_chef_lieu": false,
+      "lon": 45.21474,
+      "lat": -22.70038
+    },
+    {
+      "name": "Iakora",
+      "fclass": "town",
+      "is_chef_lieu": true,
+      "lon": 46.65934,
+      "lat": -23.10078
+    },
+    {
+      "name": "Ivohibe",
+      "fclass": "town",
+      "is_chef_lieu": true,
+      "lon": 46.88813,
+      "lat": -22.48104
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Plateau de l'Horombe",
+      "lon": 45.78,
+      "lat": -22.52,
+      "kind": "relief"
+    },
+    {
+      "name": "Massif de l'Isalo",
+      "lon": 45.28,
+      "lat": -22.42,
+      "kind": "relief"
+    },
+    {
+      "name": "Andringitra / Pic Boby (2 615 m)",
+      "lon": 46.885,
+      "lat": -22.21,
+      "kind": "peak"
+    }
+  ]
+}

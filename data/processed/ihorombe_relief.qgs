@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<qgis projectname="Relief_Ihorombe_Madagascar" version="3.34.0">
+  <title>Cartographie du Relief - Région d'Ihorombe (Madagascar)</title>
+  <mapcanvas name="theMapCanvas">
+    <extent>
+      <xmin>479754.80</xmin>
+      <ymin>7364175.89</ymin>
+      <xmax>746772.80</xmax>
+      <ymax>7627811.10</ymax>
+    </extent>
+    <destinationsrs>
+      <spatialrefsys>
+        <authid>EPSG:32738</authid>
+      </spatialrefsys>
+    </destinationsrs>
+  </mapcanvas>
+  <projectlayers>
+    <maplayer id="places_1" type="vector" geometry="Point">
+      <id>places_1</id>
+      <layername>Localités</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=places</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="peaks_1" type="vector" geometry="Point">
+      <id>peaks_1</id>
+      <layername>Sommets</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=peaks</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="roads_1" type="vector" geometry="Line">
+      <id>roads_1</id>
+      <layername>Réseau routier</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=roads</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="waterways_1" type="vector" geometry="Line">
+      <id>waterways_1</id>
+      <layername>Hydrographie</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=waterways</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="contours_1" type="vector" geometry="Line">
+      <id>contours_1</id>
+      <layername>Courbes de niveau (100 m)</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=contours</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="districts_1" type="vector" geometry="Polygon">
+      <id>districts_1</id>
+      <layername>Districts d'Ihorombe</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=ihorombe_districts</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="region_1" type="vector" geometry="Polygon">
+      <id>region_1</id>
+      <layername>Région d'Ihorombe</layername>
+      <datasource>./ihorombe_relief.gpkg|layername=ihorombe_region</datasource>
+      <provider>ogr</provider>
+    </maplayer>
+    <maplayer id="hillshade_1" type="raster">
+      <id>hillshade_1</id>
+      <layername>Ombrage du relief</layername>
+      <datasource>./ihorombe_hillshade.tif</datasource>
+      <provider>gdal</provider>
+    </maplayer>
+    <maplayer id="dem_1" type="raster">
+      <id>dem_1</id>
+      <layername>MNT Copernicus 90 m</layername>
+      <datasource>./ihorombe_dem.tif</datasource>
+      <provider>gdal</provider>
+    </maplayer>
+  </projectlayers>
+</qgis>
