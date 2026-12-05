@@ -54,6 +54,8 @@ async def security_headers_middleware(request: Request, call_next):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self)"
     if request.url.path.startswith("/api/") and request.url.path != "/api/stream":
         response.headers["Cache-Control"] = "no-store"
+    elif request.url.path in ("/", "/index.html") or request.url.path.endswith((".js", ".css")) or "/dem_tiles/" in request.url.path:
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 

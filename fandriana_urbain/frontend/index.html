@@ -189,7 +189,14 @@
           <span class="live-dot" id="liveDot"></span>
           <span id="liveText">Connexion temps réel...</span>
         </div>
-        <button type="button" class="btn btn-sm" id="toggle3dBtn">Vue 3D</button>
+        <button type="button" class="btn btn-sm" id="toggle3dBtn">Vue 3D (Relief + Bâti)</button>
+        <select id="exagSelect" class="top-bar-select" hidden aria-label="Exagération du relief 3D">
+          <option value="1.0">Relief : 1.0x (Réel)</option>
+          <option value="1.8" selected>Relief : 1.8x</option>
+          <option value="3.0">Relief : 3.0x</option>
+          <option value="4.0">Relief : 4.0x</option>
+          <option value="5.0">Relief : 5.0x (Max)</option>
+        </select>
         <button type="button" class="btn btn-sm" id="measureToolBtn">Mesurer</button>
         <select id="basemapSelect" class="top-bar-select" aria-label="Fond de carte">
           <option value="relief">Fond : Relief MNT 30 m</option>
