@@ -51,7 +51,7 @@ def test_accounts() -> dict[str, tuple[str, str]]:
             fdr_cid = cur.fetchone()[0]
             cur.execute("SELECT id FROM communes WHERE district_id = %s AND name = 'Milamaina' LIMIT 1", (did,))
             mil_cid = cur.fetchone()[0]
-            cur.execute("SELECT id FROM fokontany WHERE commune_id = %s AND name = 'Milamaina' LIMIT 1", (mil_cid,))
+            cur.execute("SELECT fokontany_id FROM houses WHERE id = 'FDR-00001' LIMIT 1")
             mil_fid = cur.fetchone()[0]
 
             specs = [

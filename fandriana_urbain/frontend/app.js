@@ -149,8 +149,16 @@
   });
 
   dom.addHouseModeBtn.addEventListener("click", () => mapCtrl.setCreateMode(!state.createMode));
+  document.getElementById("toggleFktLayer").addEventListener("change", (e) => {
+    if (state.map && state.map.getLayer("fokontany-line")) {
+      state.map.setLayoutProperty("fokontany-line", "visibility", e.target.checked ? "visible" : "none");
+    }
+  });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.createMode) mapCtrl.setCreateMode(false);
+    if (e.key === "Escape") {
+      if (state.createMode) mapCtrl.setCreateMode(false);
+      if (state.correctGeomHouseId) mapCtrl.setCorrectGeomMode(null);
+    }
   });
 
   document.getElementById("closeDrawerBtn").addEventListener("click", () => {
@@ -231,5 +239,7 @@
     }
   });
 
+  if (app.households) app.households.bindEvents();
+  if (app.fokontany) app.fokontany.bindEvents();
   boot();
 })();

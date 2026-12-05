@@ -27,6 +27,9 @@ HOUSE_SELECT_COLS = """
     h.sanitation_status, h.tax_status, h.alert_level, h.notes,
     h.data_source, h.verification_status, h.is_heuristic_default,
     h.verified_by, h.verified_at, u.username AS verified_by_username,
+    h.lifecycle_status, h.archived_from, h.replaced_by_id, h.archived_reason, h.archived_at,
+    (SELECT COUNT(*) FROM households hd WHERE hd.house_id = h.id AND hd.is_active = TRUE) AS households_count,
+    (SELECT COUNT(*) FROM house_attachments ha WHERE ha.house_id = h.id) AS attachments_count,
     h.created_at, h.updated_at
 """
 
@@ -36,9 +39,11 @@ def _serialize_house(row: dict[str, Any], user: AuthUser) -> dict[str, Any]:
     geom_raw = d.pop("geom_geojson", None)
     if geom_raw is not None:
         d["geometry"] = json.loads(geom_raw) if isinstance(geom_raw, str) else geom_raw
-    for dt_key in ("verified_at", "created_at", "updated_at"):
+    for dt_key in ("verified_at", "archived_at", "created_at", "updated_at"):
         if d.get(dt_key) is not None and not isinstance(d[dt_key], str):
             d[dt_key] = d[dt_key].isoformat()
+    d["households_count"] = int(d.get("households_count") or 0)
+    d["attachments_count"] = int(d.get("attachments_count") or 0)
     return mask_pii_if_observer(user, d)
 
 
@@ -52,8 +57,11 @@ def list_houses(
     verification_status: str | None = None,
     bbox: tuple[float, float, float, float] | None = None,
     limit: int | None = None,
+    include_archived: bool = False,
 ) -> list[dict[str, Any]]:
     clauses, params = build_scope_clauses(user, "h")
+    if not include_archived:
+        clauses.append("h.lifecycle_status = 'actif'")
     if bbox is not None:
         w, s, e, n = bbox
         clauses.append("ST_Intersects(h.geom, ST_MakeEnvelope(%s, %s, %s, %s, 4326))")
@@ -133,23 +141,42 @@ def _build_square_footprint(lon: float, lat: float, half_m: float = 4.5) -> dict
 def create_house(user: AuthUser, payload: HouseCreate, ip_address: str = "") -> dict[str, Any]:
     geom_json = json.dumps(_build_square_footprint(payload.lon, payload.lat))
     with get_cursor(commit=True) as cur:
-        cur.execute("SELECT id AS commune_id, district_id, name AS commune_name FROM communes WHERE name = %s LIMIT 1", (payload.commune.strip(),))
-        c_row = cur.fetchone()
-        if c_row is None:
-            cur.execute("SELECT id AS commune_id, district_id, name AS commune_name FROM communes ORDER BY id LIMIT 1")
+        cur.execute(
+            """
+            SELECT f.id, f.name, f.commune_id, c.name AS commune_name, c.district_id
+            FROM fokontany f
+            JOIN communes c ON c.id = f.commune_id
+            WHERE f.is_official = TRUE AND f.geom IS NOT NULL
+              AND ST_Contains(f.geom, ST_SetSRID(ST_Point(%s, %s), 4326))
+            LIMIT 1
+            """,
+            (payload.lon, payload.lat),
+        )
+        spatial_fkt = cur.fetchone()
+        if spatial_fkt is not None:
+            district_id = spatial_fkt["district_id"]
+            commune_id = spatial_fkt["commune_id"]
+            commune_name = spatial_fkt["commune_name"]
+            fokontany_id = spatial_fkt["id"]
+            fokontany_name = spatial_fkt["name"]
+        else:
+            cur.execute("SELECT id AS commune_id, district_id, name AS commune_name FROM communes WHERE name = %s LIMIT 1", (payload.commune.strip(),))
             c_row = cur.fetchone()
-        district_id, commune_id, commune_name = c_row["district_id"], c_row["commune_id"], c_row["commune_name"]
+            if c_row is None:
+                cur.execute("SELECT id AS commune_id, district_id, name AS commune_name FROM communes ORDER BY id LIMIT 1")
+                c_row = cur.fetchone()
+            district_id, commune_id, commune_name = c_row["district_id"], c_row["commune_id"], c_row["commune_name"]
 
-        cur.execute("SELECT id, name FROM fokontany WHERE commune_id = %s AND name = %s LIMIT 1", (commune_id, payload.fokontany.strip()))
-        f_row = cur.fetchone()
-        if f_row is None:
-            cur.execute(
-                "INSERT INTO fokontany (commune_id, code, name, is_official) VALUES (%s, %s, %s, FALSE) "
-                "ON CONFLICT (commune_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name",
-                (commune_id, f"NEW-{commune_id}", payload.fokontany.strip()),
-            )
+            cur.execute("SELECT id, name FROM fokontany WHERE commune_id = %s AND name = %s LIMIT 1", (commune_id, payload.fokontany.strip()))
             f_row = cur.fetchone()
-        fokontany_id, fokontany_name = f_row["id"], f_row["name"]
+            if f_row is None:
+                cur.execute(
+                    "INSERT INTO fokontany (commune_id, code, name, is_official) VALUES (%s, %s, %s, FALSE) "
+                    "ON CONFLICT (commune_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id, name",
+                    (commune_id, f"NEW-{commune_id}", payload.fokontany.strip()),
+                )
+                f_row = cur.fetchone()
+            fokontany_id, fokontany_name = f_row["id"], f_row["name"]
         assert_can_write_scope(user, district_id, commune_id, fokontany_id)
 
         cur.execute("SELECT COALESCE(MAX(CAST(SUBSTRING(id FROM 5) AS INTEGER)), 0) AS max_num FROM houses WHERE id ~ '^FDR-[0-9]+$'")
@@ -254,7 +281,8 @@ def add_house_event(user: AuthUser, house_id: str, payload: EventCreate, ip_addr
 
 def list_recent_events(user: AuthUser, limit: int = 40) -> list[dict[str, Any]]:
     clauses, params = build_scope_clauses(user, "h")
-    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    clauses.append("h.lifecycle_status = 'actif'")
+    where_sql = "WHERE " + " AND ".join(clauses)
     params.append(max(1, min(int(limit), 200)))
     with get_cursor(commit=False) as cur:
         cur.execute(
@@ -274,7 +302,8 @@ def list_recent_events(user: AuthUser, limit: int = 40) -> list[dict[str, Any]]:
 
 def get_stats(user: AuthUser, commune: str | None = None) -> dict[str, Any]:
     clauses, params = build_scope_clauses(user, "h")
-    scope_where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    clauses.append("h.lifecycle_status = 'actif'")
+    scope_where = "WHERE " + " AND ".join(clauses)
     filt_clauses = list(clauses) + (["h.commune = %s"] if commune else [])
     filt_params = list(params) + ([commune] if commune else [])
     filt_where = ("WHERE " + " AND ".join(filt_clauses)) if filt_clauses else ""

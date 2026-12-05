@@ -114,7 +114,12 @@
             </select>
           </div>
         </div>
+        <label class="check-row">
+          <input type="checkbox" id="toggleFktLayer" checked />
+          <span>Limites officielles Fokontany</span>
+        </label>
         <div class="btn-row">
+          <button type="button" class="btn btn-full" id="openFokontanyBtn">Fiches Fokontany</button>
           <button type="button" class="btn btn-primary btn-full" id="addHouseModeBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -171,9 +176,21 @@
         </button>
       </div>
 
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="building" role="tab">Bâtiment</button>
+        <button type="button" class="tab-btn" data-tab="households" role="tab">Ménages</button>
+        <button type="button" class="tab-btn" data-tab="attachments" role="tab">Pièces</button>
+        <button type="button" class="tab-btn" data-tab="workflow" role="tab">Terrain</button>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="building">
       <section class="section">
         <div class="quality-banner quality-estimated" id="houseQualityBanner">
           Estimé — À vérifier sur le terrain
+        </div>
+        <div class="lifecycle-banner" id="lifecycleBanner" hidden>
+          <span id="lifecycleText">--</span>
+          <button type="button" class="btn btn-sm" id="goReplacedBtn" hidden>Voir</button>
         </div>
         <div class="house-meta-box" id="houseMetaBox"></div>
       </section>
@@ -338,6 +355,75 @@
         <h3 class="section-title mt-section">Historique de la maison</h3>
         <div class="feed-list" id="houseHistory"></div>
       </section>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="households" hidden>
+        <section class="section">
+          <h3 class="section-title">Ménages rattachés au bâtiment</h3>
+          <div id="householdList"></div>
+          <form id="householdForm" class="mt-section">
+            <h4 class="section-title">Ajouter un ménage</h4>
+            <div class="form-grid">
+              <div class="field"><label for="hhHeadName">Chef de ménage</label><input type="text" id="hhHeadName" minlength="2" maxlength="160" required /></div>
+              <div class="field"><label for="hhPhone">Téléphone</label><input type="text" id="hhPhone" maxlength="40" /></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="hhOccupants">Occupants</label><input type="number" id="hhOccupants" value="1" min="0" max="200" /></div>
+              <div class="field"><label for="hhOccupancy">Statut</label><select id="hhOccupancy"><option value="proprietaire">Propriétaire</option><option value="locataire">Locataire</option><option value="heberge">Hébergé</option><option value="autre">Autre</option></select></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="hhChildren">Enfants &lt; 5 ans</label><input type="number" id="hhChildren" value="0" min="0" max="100" /></div>
+              <div class="field"><label for="hhElderly">Seniors &gt;= 65 ans</label><input type="number" id="hhElderly" value="0" min="0" max="100" /></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="hhVuln">Vulnérabilité</label><select id="hhVuln"><option value="aucune">Aucune</option><option value="moderee">Modérée</option><option value="elevee">Élevée</option><option value="critique">Critique</option></select></div>
+              <div class="field"><label for="hhWater">Eau ménage</label><select id="hhWater"><option value="heritage_batiment">Idem bâtiment</option><option value="jirama">JIRAMA</option><option value="borne_puits">Borne / Puits</option><option value="aucun">Aucun</option></select></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="hhElec">Élec ménage</label><select id="hhElec"><option value="heritage_batiment">Idem bâtiment</option><option value="jirama">JIRAMA</option><option value="solaire">Solaire</option><option value="aucun">Aucune</option></select></div>
+              <div class="field"><label for="hhSanitation">Assainissement</label><select id="hhSanitation"><option value="heritage_batiment">Idem bâtiment</option><option value="conforme">Conforme</option><option value="basique">Basique</option><option value="absent">Absent</option></select></div>
+            </div>
+            <div class="field"><label for="hhNotes">Notes vulnérabilité</label><input type="text" id="hhNotes" maxlength="300" /></div>
+            <button type="submit" class="btn btn-primary btn-full">Enregistrer le ménage</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="attachments" hidden>
+        <section class="section">
+          <h3 class="section-title">Pièces jointes (stockage sécurisé)</h3>
+          <div id="attachmentList"></div>
+          <form id="attachmentForm" class="mt-section">
+            <h4 class="section-title">Ajouter photo / arrêté (max 5 Mio)</h4>
+            <div class="form-grid">
+              <div class="field"><label for="attCategory">Type</label><select id="attCategory"><option value="photo_facade">Photo façade</option><option value="arrete_permis">Arrêté / Permis</option><option value="croquis">Croquis</option><option value="autre">Autre</option></select></div>
+              <div class="field"><label for="attCaption">Légende</label><input type="text" id="attCaption" maxlength="160" /></div>
+            </div>
+            <div class="field"><label for="attFile">Fichier (JPG, PNG, WebP, PDF)</label><input type="file" id="attFile" accept=".jpg,.jpeg,.png,.webp,.pdf" required /></div>
+            <button type="submit" class="btn btn-primary btn-full">Téléverser la pièce jointe</button>
+          </form>
+        </section>
+      </div>
+
+      <div class="tab-panel" data-tab-panel="workflow" hidden>
+        <section class="section">
+          <h3 class="section-title">Traçabilité non destructive</h3>
+          <p class="hh-sub" id="wfSummary">--</p>
+          <div id="wfWriteBox">
+            <div class="field mt-section">
+              <label for="wfGeomReason">Motif de recalage géométrique</label>
+              <input type="text" id="wfGeomReason" maxlength="240" placeholder="Ex: Emprise décalée sur imagerie GPS" />
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="startCorrectGeomBtn">Corriger emplacement sur carte (archiver ancien ID)</button>
+            <form id="mergeForm" class="mt-section">
+              <h4 class="section-title">Fusionner doublons Open Buildings ici</h4>
+              <div class="field"><label for="wfDuplicateIds">ID doublon(s) à fusionner (séparés par virgule)</label><input type="text" id="wfDuplicateIds" placeholder="Ex: FDR-00125, FDR-00126" required /></div>
+              <div class="field"><label for="wfMergeReason">Motif de fusion</label><input type="text" id="wfMergeReason" maxlength="240" required placeholder="Ex: Même toiture détectée 2 fois" /></div>
+              <button type="submit" class="btn btn-danger btn-full">Fusionner sans suppression</button>
+            </form>
+          </div>
+        </section>
+      </div>
     </aside>
   </div>
 
@@ -381,12 +467,46 @@
     </div>
   </div>
 
+  <div class="auth-overlay" id="fokontanyOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="fktModalTitle">
+    <div class="audit-card">
+      <div class="panel-header audit-header">
+        <div>
+          <p class="eyebrow">Référentiel Officiel BNGRC / FTM / COD-AB</p>
+          <h2 class="app-title" id="fktModalTitle">Fiches Fokontany exactes</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeFokontanyBtn" aria-label="Fermer les Fokontany">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="field"><input type="search" id="fktSearchInput" placeholder="Rechercher Fokontany, P-Code ou Commune..." /></div>
+      <div id="fktEditBox" hidden>
+        <form id="fktEditForm">
+          <input type="hidden" id="fktEditId" />
+          <p class="section-title" id="fktEditLabel">Édition fiche</p>
+          <div class="form-grid">
+            <div class="field"><label for="fktChefName">Chef Fokontany</label><input type="text" id="fktChefName" maxlength="120" /></div>
+            <div class="field"><label for="fktPhone">Téléphone bureau</label><input type="text" id="fktPhone" maxlength="40" /></div>
+            <div class="field"><label for="fktAddress">Adresse bureau</label><input type="text" id="fktAddress" maxlength="200" /></div>
+            <div class="field"><label for="fktPopOfficielle">Pop. officielle</label><input type="number" id="fktPopOfficielle" min="0" max="500000" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Enregistrer la fiche</button>
+        </form>
+      </div>
+      <div class="audit-scroll" id="fokontanyList"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden role="status"></div>
 
   <script src="./vendor/maplibre-gl.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/ui.js"></script>
   <script src="./js/map.js"></script>
+  <script src="./js/households.js"></script>
+  <script src="./js/fokontany.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

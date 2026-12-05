@@ -63,6 +63,9 @@
     dom.addHouseModeBtn.hidden = !canWrite;
     document.getElementById("saveHouseBtn").hidden = !canWrite;
     document.getElementById("verifyRow").hidden = !canWrite;
+    document.getElementById("householdForm").hidden = !canWrite;
+    document.getElementById("attachmentForm").hidden = !canWrite;
+    document.getElementById("wfWriteBox").hidden = !canWrite;
     dom.eventSection.hidden = !canWrite;
     dom.loginOverlay.hidden = true;
   }
@@ -199,16 +202,21 @@
 
   async function openHouseById(houseId, fly) {
     const h = await apiJson("/api/houses/" + encodeURIComponent(houseId));
+    const isSame = state.selectedHouseId === h.id;
     state.selectedHouseId = h.id;
     state.pendingCreateCoords = null;
-    dom.drawerSubtitle.textContent = "Fiche Maison — " + h.commune;
+    dom.drawerSubtitle.textContent = "Fiche Bâtiment — " + h.commune;
     dom.drawerTitle.textContent = h.id + (h.name ? " — " + h.name : "");
     updateQualityBanner(h);
+    if (app.households) {
+      app.households.renderLifecycleBanner(h);
+      if (!isSame) app.households.switchTab("building");
+    }
     renderHouseMeta([
       ["Commune", h.commune],
       ["Fokontany", h.fokontany],
       ["Surface", h.area_m2 + " m²"],
-      ["Altitude", h.elevation_m + " m"],
+      ["Ménages", h.households_count ?? 0],
       ["Pente", h.slope_deg + "°"],
       ["Lon/Lat", h.lon.toFixed(5) + ", " + h.lat.toFixed(5)],
     ]);
@@ -217,6 +225,9 @@
     dom.eventSection.hidden = !canWrite;
     dom.houseHistory.replaceChildren(...(h.events || []).map((ev) => buildEventNode(ev, false)));
     dom.drawer.hidden = false;
+    if (app.households) {
+      app.households.loadHouseExtras(h.id).catch(() => {});
+    }
 
     if (state.map && state.map.getLayer("houses-selected")) {
       state.map.setFilter("houses-selected", ["==", ["get", "id"], h.id]);

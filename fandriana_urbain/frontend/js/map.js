@@ -105,9 +105,23 @@
 
   function setCreateMode(enabled) {
     state.createMode = enabled;
+    state.correctGeomHouseId = null;
+    dom.addBanner.textContent =
+      "Cliquez sur la carte à l'emplacement exact de la nouvelle maison (Échap pour annuler)";
     dom.addBanner.hidden = !enabled;
     if (state.map) {
       state.map.getCanvas().style.cursor = enabled ? "crosshair" : "";
+    }
+  }
+
+  function setCorrectGeomMode(houseId) {
+    state.createMode = false;
+    state.correctGeomHouseId = houseId || null;
+    dom.addBanner.textContent =
+      "Cliquez sur la carte pour positionner la géométrie corrigée de " + houseId + " (Échap pour annuler)";
+    dom.addBanner.hidden = !houseId;
+    if (state.map) {
+      state.map.getCanvas().style.cursor = houseId ? "crosshair" : "";
     }
   }
 
@@ -155,6 +169,7 @@
           maxzoom: 13,
         },
         communes: { type: "geojson", data: "./data/communes.geojson" },
+        fokontany: { type: "geojson", data: state.fokontanyGeoJson },
         roads: { type: "geojson", data: "./data/roads.geojson" },
         waterways: { type: "geojson", data: "./data/waterways.geojson" },
         amenities: { type: "geojson", data: "./data/amenities.geojson" },
@@ -169,6 +184,12 @@
           type: "line",
           source: "communes",
           paint: { "line-color": isDark ? "#A1A1AA" : "#27272A", "line-width": 1.6, "line-dasharray": [4, 2] },
+        },
+        {
+          id: "fokontany-line",
+          type: "line",
+          source: "fokontany",
+          paint: { "line-color": "#6D28D9", "line-width": 1.0, "line-dasharray": [2, 2], "line-opacity": 0.55 },
         },
         { id: "waterways-line", type: "line", source: "waterways", paint: { "line-color": "#2563EB", "line-width": 1.7, "line-opacity": 0.72 } },
         { id: "roads-casing", type: "line", source: "roads", paint: { "line-color": "#FFFFFF", "line-width": 3.4, "line-opacity": 0.8 } },
@@ -201,11 +222,13 @@
   async function initMapAndData() {
     ui.renderLegend(dom.colorMode.value);
 
-    const [stats, recentEvents] = await Promise.all([
+    const [stats, recentEvents, fktGeo] = await Promise.all([
       ui.apiJson("/api/stats"),
       ui.apiJson("/api/events?limit=35"),
+      ui.apiJson("/api/fokontany.geojson"),
     ]);
 
+    state.fokontanyGeoJson = fktGeo;
     ui.updateStatsUi(stats);
     ui.renderLiveFeed(recentEvents);
 
@@ -238,6 +261,23 @@
       });
 
       map.on("click", (e) => {
+        if (state.correctGeomHouseId) {
+          const targetId = state.correctGeomHouseId;
+          const reason = document.getElementById("wfGeomReason").value.trim() || "Recalage GPS terrain";
+          setCorrectGeomMode(null);
+          ui.apiJson("/api/houses/" + encodeURIComponent(targetId) + "/correct-geometry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lon: e.lngLat.lng, lat: e.lngLat.lat, reason }),
+          })
+            .then((res) => {
+              ui.showToast("Nouveau bâtiment " + res.new_house.id + " créé (archived_from: " + targetId + ").");
+              refreshViewportHouses().catch(() => {});
+              return ui.openHouseById(res.new_house.id, false);
+            })
+            .catch((err) => ui.showToast(err.message));
+          return;
+        }
         if (state.createMode) {
           setCreateMode(false);
           ui.openNewHouseDrawer(e.lngLat.lng, e.lngLat.lat);
@@ -250,11 +290,13 @@
       });
 
       map.on("mouseenter", "houses-fill", () => {
-        if (!state.createMode) map.getCanvas().style.cursor = "pointer";
+        if (!state.createMode && !state.correctGeomHouseId) map.getCanvas().style.cursor = "pointer";
       });
       map.on("mouseleave", "houses-fill", () => {
-        if (!state.createMode) map.getCanvas().style.cursor = "";
+        if (!state.createMode && !state.correctGeomHouseId) map.getCanvas().style.cursor = "";
       });
+    } else if (state.map.getSource("fokontany")) {
+      state.map.getSource("fokontany").setData(state.fokontanyGeoJson);
     }
 
     renderCommuneMarkers();
@@ -270,6 +312,7 @@
     refreshViewportHouses,
     refreshStatsForCommune,
     setCreateMode,
+    setCorrectGeomMode,
     initMapAndData,
   };
 })();

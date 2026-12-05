@@ -32,7 +32,6 @@ def api_login(payload: LoginRequest, request: Request, response: Response) -> di
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Trop de tentatives de connexion. Réessayez dans 1 minute.",
         )
-    _LOGIN_ATTEMPTS[ip].append(now)
 
     res = db.authenticate_user(
         payload.username,
@@ -41,6 +40,7 @@ def api_login(payload: LoginRequest, request: Request, response: Response) -> di
         user_agent=request.headers.get("User-Agent", ""),
     )
     if res is None:
+        _LOGIN_ATTEMPTS[ip].append(now)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Identifiant ou mot de passe incorrect.",
