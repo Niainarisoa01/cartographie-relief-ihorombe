@@ -2,8 +2,22 @@
 .venv/
 __pycache__/
 *.py[cod]
+**/.pytest_cache/
 .pytest_cache/
 .DS_Store
+
+# Secrets & comptes locaux générés (ne jamais committer)
+.env
+**/.env
+**/.env.*
+!**/.env.example
+**/.initial_accounts.txt
+
+# PostgreSQL local, logs & sauvegardes chiffrées
+fandriana_urbain/data/pgdata/
+fandriana_urbain/data/pgrun/
+fandriana_urbain/data/postgres.log
+fandriana_urbain/backups/
 
 # Fichiers temporaires et sauvegardes QGIS
 *.qgs~

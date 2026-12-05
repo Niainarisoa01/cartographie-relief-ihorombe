@@ -1,0 +1,35 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: sig_district_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-sig_district}
+      POSTGRES_USER: ${PGUSER:-sig_app}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set PGPASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-sig_app} -d ${PGDATABASE:-sig_district}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: sig_district_api
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${PGUSER:-sig_app}:${PGPASSWORD}@postgis:5432/${PGDATABASE:-sig_district}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    ports:
+      - "127.0.0.1:8085:8085"
+
+volumes:
+  postgis_data:

@@ -1,4 +1,4 @@
-"""Schémas Pydantic v2 stricts pour la validation des données par maison."""
+"""Schémas Pydantic v2 stricts (Auth, RBAC, Maisons, Qualité des données, Événements)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ SanitationStatus = Literal["conforme", "basique", "absent"]
 TaxStatus = Literal["a_jour", "en_retard", "exonere"]
 BuildingCondition = Literal["bon", "moyen", "a_rehabiliter", "risque"]
 AlertLevel = Literal["normal", "vigilance", "alerte"]
+VerificationStatus = Literal["non_verifie", "en_verification", "verifie_terrain"]
+UserRole = Literal["super_admin", "chef_district", "maire", "chef_fokontany", "agent_terrain", "observateur"]
 EventType = Literal[
     "visite_terrain",
     "panne_eau",
@@ -32,48 +34,66 @@ EventType = Literal[
 ]
 
 
-class HouseCreate(BaseModel):
-    """Création d'une nouvelle maison géolocalisée dans le district de Fandriana."""
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=64)
+    password: str = Field(min_length=4, max_length=128)
 
-    lon: float = Field(ge=47.10, le=47.80)
-    lat: float = Field(ge=-20.60, le=-19.95)
-    name: str = Field(default="", max_length=120)
-    commune: str = Field(default="Fandriana", min_length=1, max_length=80)
-    fokontany: str = Field(default="Centre Fandriana", min_length=1, max_length=80)
-    address: str = Field(default="", max_length=160)
+
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
+    full_name: str = Field(min_length=2, max_length=120)
+    password: str = Field(min_length=8, max_length=128)
+    role: UserRole
+    district_id: Optional[int] = Field(default=None, ge=1)
+    commune_id: Optional[int] = Field(default=None, ge=1)
+    fokontany_id: Optional[int] = Field(default=None, ge=1)
+
+
+class HouseCreate(BaseModel):
+    """Création d'une nouvelle maison géolocalisée dans un district."""
+
+    lon: float = Field(ge=43.0, le=51.0)
+    lat: float = Field(ge=-26.0, le=-11.5)
+    name: str = Field(default="", max_length=160)
+    commune: str = Field(default="Fandriana", min_length=1, max_length=120)
+    fokontany: str = Field(default="Centre Fandriana", min_length=1, max_length=120)
+    address: str = Field(default="", max_length=200)
     usage_type: UsageType = "habitation"
     building_condition: BuildingCondition = "bon"
     levels: int = Field(default=1, ge=1, le=15)
-    occupants: int = Field(default=4, ge=0, le=200)
-    owner_name: str = Field(default="", max_length=120)
-    phone: str = Field(default="", max_length=32)
+    occupants: int = Field(default=0, ge=0, le=200)
+    owner_name: str = Field(default="", max_length=160)
+    phone: str = Field(default="", max_length=40)
     water_status: WaterStatus = "borne_puits"
-    electricity_status: ElectricityStatus = "jirama"
+    electricity_status: ElectricityStatus = "solaire"
     sanitation_status: SanitationStatus = "basique"
     tax_status: TaxStatus = "a_jour"
     alert_level: AlertLevel = "normal"
     notes: str = Field(default="", max_length=500)
+    verify_now: bool = True
 
 
 class HouseUpdate(BaseModel):
     """Mise à jour partielle de la situation d'une maison."""
 
-    name: Optional[str] = Field(default=None, max_length=120)
-    commune: Optional[str] = Field(default=None, min_length=1, max_length=80)
-    fokontany: Optional[str] = Field(default=None, min_length=1, max_length=80)
-    address: Optional[str] = Field(default=None, max_length=160)
+    name: Optional[str] = Field(default=None, max_length=160)
+    commune: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    fokontany: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=200)
     usage_type: Optional[UsageType] = None
     building_condition: Optional[BuildingCondition] = None
     levels: Optional[int] = Field(default=None, ge=1, le=15)
     occupants: Optional[int] = Field(default=None, ge=0, le=200)
-    owner_name: Optional[str] = Field(default=None, max_length=120)
-    phone: Optional[str] = Field(default=None, max_length=32)
+    owner_name: Optional[str] = Field(default=None, max_length=160)
+    phone: Optional[str] = Field(default=None, max_length=40)
     water_status: Optional[WaterStatus] = None
     electricity_status: Optional[ElectricityStatus] = None
     sanitation_status: Optional[SanitationStatus] = None
     tax_status: Optional[TaxStatus] = None
     alert_level: Optional[AlertLevel] = None
     notes: Optional[str] = Field(default=None, max_length=500)
+    verification_status: Optional[VerificationStatus] = None
+    verify_now: bool = False
 
 
 class EventCreate(BaseModel):
@@ -82,5 +102,5 @@ class EventCreate(BaseModel):
     event_type: EventType
     severity: AlertLevel = "vigilance"
     description: str = Field(min_length=2, max_length=400)
-    reporter: str = Field(default="Agent communal", min_length=1, max_length=80)
+    reporter: str = Field(default="Agent communal", min_length=1, max_length=120)
     update_house_alert: bool = True
