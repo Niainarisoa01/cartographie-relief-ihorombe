@@ -1,5 +1,5 @@
 <!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
-<qgis projectname="Cartographie du Relief — Région d'Ihorombe (Madagascar)" saveDateTime="2026-12-05T21:34:45" saveUser="niaina" saveUserFull="" version="4.4.0-Auckland">
+<qgis projectname="Cartographie du Relief — Région d'Ihorombe (Madagascar)" saveDateTime="2026-12-05T21:57:16" saveUser="niaina" saveUserFull="" version="4.4.0-Auckland">
   <homePath path=""/>
   <title>Cartographie du Relief — Région d'Ihorombe (Madagascar)</title>
   <transaction mode="Disabled"/>
@@ -75,12 +75,12 @@
         <Option/>
       </customproperties>
     </layer-tree-layer>
-    <layer-tree-layer checked="Qt::Unchecked" expanded="1" id="Ombrage_du_relief_fe6217fb_a763_4aee_a188_64d1460f91e3" legend_exp="" legend_split_behavior="0" name="Ombrage du relief" patch_size="-1,-1" providerKey="gdal" source="./ihorombe_hillshade.tif">
+    <layer-tree-layer checked="Qt::Checked" expanded="1" id="Ombrage_du_relief_fe6217fb_a763_4aee_a188_64d1460f91e3" legend_exp="" legend_split_behavior="0" name="Ombrage du relief" patch_size="-1,-1" providerKey="gdal" source="./ihorombe_hillshade.tif">
       <customproperties>
         <Option/>
       </customproperties>
     </layer-tree-layer>
-    <layer-tree-layer checked="Qt::Unchecked" expanded="1" id="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a" legend_exp="" legend_split_behavior="0" name="MNT Copernicus 90 m (Terrain 3D)" patch_size="-1,-1" providerKey="gdal" source="./ihorombe_dem_strict.tif">
+    <layer-tree-layer checked="Qt::Checked" expanded="1" id="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a" legend_exp="" legend_split_behavior="0" name="MNT Copernicus 90 m (Terrain 3D)" patch_size="-1,-1" providerKey="gdal" source="./ihorombe_dem_strict.tif">
       <customproperties>
         <Option/>
       </customproperties>
@@ -111,6 +111,85 @@
   </snapping-settings>
   <relations/>
   <polymorphicRelations/>
+  <mapcanvas annotationsVisible="1" name="theMapCanvas">
+    <units>meters</units>
+    <extent>
+      <xmin>601990.92153895471710712</xmin>
+      <ymin>7455953.42806765902787447</ymin>
+      <xmax>727499.91993994091171771</xmax>
+      <ymax>7579771.03252399433404207</ymax>
+    </extent>
+    <rotation>0</rotation>
+    <destinationsrs>
+      <spatialrefsys nativeFormat="Wkt">
+        <wkt>PROJCRS["WGS 84 / UTM zone 38S",BASEGEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["World Geodetic System 1984 (Transit)"],MEMBER["World Geodetic System 1984 (G730)"],MEMBER["World Geodetic System 1984 (G873)"],MEMBER["World Geodetic System 1984 (G1150)"],MEMBER["World Geodetic System 1984 (G1674)"],MEMBER["World Geodetic System 1984 (G1762)"],MEMBER["World Geodetic System 1984 (G2139)"],MEMBER["World Geodetic System 1984 (G2296)"],ELLIPSOID["WGS 84",6378137,298.257223563,LENGTHUNIT["metre",1]],ENSEMBLEACCURACY[2.0]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4326]],CONVERSION["UTM zone 38S",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",45,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",10000000,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Navigation and medium accuracy spatial referencing."],AREA["Between 42°E and 48°E, southern hemisphere between 80°S and equator, onshore and offshore. Madagascar."],BBOX[-80,42,0,48]],ID["EPSG",32738]]</wkt>
+        <proj4>+proj=utm +zone=38 +south +datum=WGS84 +units=m +no_defs</proj4>
+        <srsid>3188</srsid>
+        <srid>32738</srid>
+        <authid>EPSG:32738</authid>
+        <description>WGS 84 / UTM zone 38S</description>
+        <projectionacronym>utm</projectionacronym>
+        <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+        <geographicflag>false</geographicflag>
+      </spatialrefsys>
+    </destinationsrs>
+    <rendermaptile>0</rendermaptile>
+    <expressionContextScope/>
+  </mapcanvas>
+  <projectModels/>
+  <legend updateDrawingOrder="true">
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Localités (3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Localit_s__3D__47fea0f5_18d4_4cd1_aa0d_eed7dd9e6fe3" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Unchecked" drawingOrder="-1" name="Sommets (3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Sommets__3D__799da2cc_cdb3_43ba_a64a_9c1cd9201c6d" visible="0"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Réseau routier (3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="R_seau_routier__3D__d02ec397_9b97_4d7c_91ad_61155960352b" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Hydrographie (3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Hydrographie__3D__8dc7c618_f259_4f79_be79_18483d3f9f0d" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Courbes de niveau 100 m (3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Courbes_de_niveau_100_m__3D__bae65b8b_abdd_4731_be13_5203a4f69c2a" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Districts d'Ihorombe" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Districts_d_Ihorombe_01f6b3e7_9149_4850_b982_4a1755faf38e" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Région d'Ihorombe" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="R_gion_d_Ihorombe_041fa732_a6aa_4600_9560_efa4d9646c40" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Relief hypsométrique Ihorombe" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Relief_hypsom_trique_Ihorombe_d8724be8_3a21_4ee3_b534_04cd867b3c0f" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="Ombrage du relief" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="Ombrage_du_relief_fe6217fb_a763_4aee_a188_64d1460f91e3" visible="1"/>
+      </filegroup>
+    </legendlayer>
+    <legendlayer checked="Qt::Checked" drawingOrder="-1" name="MNT Copernicus 90 m (Terrain 3D)" open="true" showFeatureCount="0">
+      <filegroup hidden="false" open="true">
+        <legendlayerfile isInOverview="0" layerid="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a" visible="1"/>
+      </filegroup>
+    </legendlayer>
+  </legend>
+  <mapViewDocks/>
   <main-annotation-layer autoRefreshMode="Disabled" autoRefreshTime="0" hasScaleBasedVisibilityFlag="0" layerType="Annotation" legendPlaceholderImage="" maxScale="0" minScale="1e+08" refreshOnNotifyEnabled="0" refreshOnNotifyMessage="" styleCategories="AllStyleCategories" type="annotation">
     <id>Annotations_cd060378_3ea5_47ae_bca3_612e23d31ec9</id>
     <datasource></datasource>
@@ -2075,7 +2154,9 @@
         <constraint desc="" exp="" field="z_dem_m"/>
       </constraintExpressions>
       <expressionfields/>
-      <attributeactions/>
+      <attributeactions>
+        <defaultAction key="Canvas" value="{00000000-0000-0000-0000-000000000000}"/>
+      </attributeactions>
       <attributetableconfig actionWidgetStyle="dropDown" sortExpression="" sortOrder="0">
         <columns/>
       </attributetableconfig>
@@ -4069,6 +4150,14 @@
       <properties name="SelectionColorRedPart" type="int">255</properties>
       <SelectionColorRedPart type="int">255</SelectionColorRedPart>
     </Gui>
+    <properties name="Legend">
+      <properties name="filterByMap" type="bool">false</properties>
+      <filterByMap type="bool">false</filterByMap>
+    </properties>
+    <Legend>
+      <properties name="filterByMap" type="bool">false</properties>
+      <filterByMap type="bool">false</filterByMap>
+    </Legend>
     <properties name="Measurement">
       <properties name="AreaUnits" type="QString">m2</properties>
       <AreaUnits type="QString">m2</AreaUnits>
@@ -4205,6 +4294,14 @@
       <properties name="SelectionColorRedPart" type="int">255</properties>
       <SelectionColorRedPart type="int">255</SelectionColorRedPart>
     </Gui>
+    <properties name="Legend">
+      <properties name="filterByMap" type="bool">false</properties>
+      <filterByMap type="bool">false</filterByMap>
+    </properties>
+    <Legend>
+      <properties name="filterByMap" type="bool">false</properties>
+      <filterByMap type="bool">false</filterByMap>
+    </Legend>
     <properties name="Measurement">
       <properties name="AreaUnits" type="QString">m2</properties>
       <AreaUnits type="QString">m2</AreaUnits>
@@ -4329,12 +4426,135 @@
   <Layouts/>
   <ElevationProfiles/>
   <SelectiveMaskingSourceSets/>
-  <mapViewDocks3D/>
+  <mapViewDocks3D>
+    <view area="2" d_height="1014" d_width="1920" d_x="0" d_y="0" floating="0" height="0" isDocked="0" isOpen="0" name="Carte 3D 1" uuid="{3a878e12-3029-447c-a986-a6870d1023ba}" width="0" x="0" y="0">
+      <qgis3d>
+        <origin x="599426" y="7.48966e+06" z="207247"/>
+        <extent showIn2dView="0" xMax="746784.799041013" xMin="479754.799041013" yMax="7627811.0990214273" yMin="7364201.0990214273"/>
+        <camera camera-movement-speed="5" camera-navigation-mode="terrain-based-navigation" field-of-view="45" projection-type="1"/>
+        <color background="255,255,255,255,rgb:1,1,1,1" selection="255,255,0,255,rgb:1,1,0,1"/>
+        <crs>
+          <spatialrefsys nativeFormat="Wkt">
+            <wkt>PROJCRS["WGS 84 / UTM zone 38S",BASEGEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["World Geodetic System 1984 (Transit)"],MEMBER["World Geodetic System 1984 (G730)"],MEMBER["World Geodetic System 1984 (G873)"],MEMBER["World Geodetic System 1984 (G1150)"],MEMBER["World Geodetic System 1984 (G1674)"],MEMBER["World Geodetic System 1984 (G1762)"],MEMBER["World Geodetic System 1984 (G2139)"],MEMBER["World Geodetic System 1984 (G2296)"],ELLIPSOID["WGS 84",6378137,298.257223563,LENGTHUNIT["metre",1]],ENSEMBLEACCURACY[2.0]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4326]],CONVERSION["UTM zone 38S",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",45,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",10000000,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Navigation and medium accuracy spatial referencing."],AREA["Between 42°E and 48°E, southern hemisphere between 80°S and equator, onshore and offshore. Madagascar."],BBOX[-80,42,0,48]],ID["EPSG",32738]]</wkt>
+            <proj4>+proj=utm +zone=38 +south +datum=WGS84 +units=m +no_defs</proj4>
+            <srsid>3188</srsid>
+            <srid>32738</srid>
+            <authid>EPSG:32738</authid>
+            <description>WGS 84 / UTM zone 38S</description>
+            <projectionacronym>utm</projectionacronym>
+            <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+            <geographicflag>false</geographicflag>
+          </spatialrefsys>
+        </crs>
+        <lights>
+          <directional-light color="255,255,255,255,rgb:1,1,1,1" id="c5a30456-4676-4e1e-8949-edaf994bfcc8" intensity="1" x="-0.32000000000000001" y="0.27000000000000002" z="-0.91000000000000003"/>
+        </lights>
+        <terrain elevation-offset="0" exaggeration="5" layer="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a" map-theme="" max-ground-error="1" max-terrain-error="3" resolution="16" shading-enabled="0" show-labels="0" skirt-height="10" terrain-rendering-enabled="1" texture-size="512">
+          <shading-material ambient="26,26,26,255,rgb:0.1000076,0.1000076,0.1000076,1" diffuse="179,179,179,255,rgb:0.7000076,0.7000076,0.7000076,1" ka="1" kd="1" ks="1" opacity="1" shininess="0" specular="255,255,255,255,rgb:1,1,1,1" type="phong">
+            <data-defined-properties>
+              <Option type="Map">
+                <Option name="name" type="QString" value=""/>
+                <Option name="properties"/>
+                <Option name="type" type="QString" value="collection"/>
+              </Option>
+            </data-defined-properties>
+          </shading-material>
+          <layers>
+            <layer id="Annotations_cd060378_3ea5_47ae_bca3_612e23d31ec9"/>
+            <layer id="Localit_s__3D__47fea0f5_18d4_4cd1_aa0d_eed7dd9e6fe3"/>
+            <layer id="R_seau_routier__3D__d02ec397_9b97_4d7c_91ad_61155960352b"/>
+            <layer id="Hydrographie__3D__8dc7c618_f259_4f79_be79_18483d3f9f0d"/>
+            <layer id="Courbes_de_niveau_100_m__3D__bae65b8b_abdd_4731_be13_5203a4f69c2a"/>
+            <layer id="Districts_d_Ihorombe_01f6b3e7_9149_4850_b982_4a1755faf38e"/>
+            <layer id="R_gion_d_Ihorombe_041fa732_a6aa_4600_9560_efa4d9646c40"/>
+            <layer id="Relief_hypsom_trique_Ihorombe_d8724be8_3a21_4ee3_b534_04cd867b3c0f"/>
+            <layer id="Ombrage_du_relief_fe6217fb_a763_4aee_a188_64d1460f91e3"/>
+            <layer id="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a"/>
+          </layers>
+          <generator type="dem"/>
+        </terrain>
+        <shadow-rendering light-source="c5a30456-4676-4e1e-8949-edaf994bfcc8" max-shadow-rendering-distance="1500" shadow-bias="1.0000000000000001e-05" shadow-rendering-enabled="0"/>
+        <screen-space-ambient-occlusion enabled="0" intensity="0.5" radius="25" threshold="0.5"/>
+        <bloom enabled="0" intensity="0.050000000000000003" radius="0.0050000000000000001"/>
+        <color-grading exposure="0" tone-mapping="Clamp"/>
+        <debug flags="0" stop-updates="0"/>
+        <eye-dome-lighting enabled="0" eye-dome-lighting-distance="1" eye-dome-lighting-strength="1000"/>
+        <navigation-sync view-frustum-visualization-enabled="0" view-sync-mode="0"/>
+        <debug-settings depthmap-corner="2" depthmap-enabled="0" depthmap-size="0.20000000000000001"/>
+        <axis3d defaultViewportSize="40" horizontal="End" maxViewportRatio="0.5" minViewportRatio="0.06" mode="Crs" vertical="Top"/>
+      </qgis3d>
+      <camera dist="197424.63" pitch="0" xMap="601943.98873827863" yMap="7490580.3929667398" yaw="0" zMap="923.28125"/>
+      <animation3d interpolation="0" widget-visible="0">
+        <keyframes/>
+      </animation3d>
+    </view>
+    <view area="2" d_height="1014" d_width="1920" d_x="685" d_y="278" floating="0" height="0" isDocked="0" isOpen="0" name="Carte 3D 2" uuid="{c33b7733-aa15-4cb2-a35f-9bdded3fdf09}" width="0" x="0" y="0">
+      <qgis3d>
+        <origin x="646867" y="7.49118e+06" z="305451"/>
+        <extent showIn2dView="0" xMax="746784.799041013" xMin="479754.799041013" yMax="7627811.0990214273" yMin="7364201.0990214273"/>
+        <camera camera-movement-speed="5" camera-navigation-mode="terrain-based-navigation" field-of-view="45" projection-type="1"/>
+        <color background="255,255,255,255,rgb:1,1,1,1" selection="255,255,0,255,rgb:1,1,0,1"/>
+        <crs>
+          <spatialrefsys nativeFormat="Wkt">
+            <wkt>PROJCRS["WGS 84 / UTM zone 38S",BASEGEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["World Geodetic System 1984 (Transit)"],MEMBER["World Geodetic System 1984 (G730)"],MEMBER["World Geodetic System 1984 (G873)"],MEMBER["World Geodetic System 1984 (G1150)"],MEMBER["World Geodetic System 1984 (G1674)"],MEMBER["World Geodetic System 1984 (G1762)"],MEMBER["World Geodetic System 1984 (G2139)"],MEMBER["World Geodetic System 1984 (G2296)"],ELLIPSOID["WGS 84",6378137,298.257223563,LENGTHUNIT["metre",1]],ENSEMBLEACCURACY[2.0]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4326]],CONVERSION["UTM zone 38S",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",45,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",10000000,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Navigation and medium accuracy spatial referencing."],AREA["Between 42°E and 48°E, southern hemisphere between 80°S and equator, onshore and offshore. Madagascar."],BBOX[-80,42,0,48]],ID["EPSG",32738]]</wkt>
+            <proj4>+proj=utm +zone=38 +south +datum=WGS84 +units=m +no_defs</proj4>
+            <srsid>3188</srsid>
+            <srid>32738</srid>
+            <authid>EPSG:32738</authid>
+            <description>WGS 84 / UTM zone 38S</description>
+            <projectionacronym>utm</projectionacronym>
+            <ellipsoidacronym>EPSG:7030</ellipsoidacronym>
+            <geographicflag>false</geographicflag>
+          </spatialrefsys>
+        </crs>
+        <lights>
+          <directional-light color="255,255,255,255,rgb:1,1,1,1" id="b55f1c76-804a-447a-b81c-02751198b7eb" intensity="1" x="-0.32000000000000001" y="0.27000000000000002" z="-0.91000000000000003"/>
+        </lights>
+        <terrain elevation-offset="0" exaggeration="2.5" layer="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a" map-theme="" max-ground-error="1" max-terrain-error="3" resolution="16" shading-enabled="0" show-labels="0" skirt-height="10" terrain-rendering-enabled="1" texture-size="512">
+          <shading-material ambient="26,26,26,255,rgb:0.1000076,0.1000076,0.1000076,1" diffuse="179,179,179,255,rgb:0.7000076,0.7000076,0.7000076,1" ka="1" kd="1" ks="1" opacity="1" shininess="0" specular="255,255,255,255,rgb:1,1,1,1" type="phong">
+            <data-defined-properties>
+              <Option type="Map">
+                <Option name="name" type="QString" value=""/>
+                <Option name="properties"/>
+                <Option name="type" type="QString" value="collection"/>
+              </Option>
+            </data-defined-properties>
+          </shading-material>
+          <layers>
+            <layer id="Annotations_cd060378_3ea5_47ae_bca3_612e23d31ec9"/>
+            <layer id="Localit_s__3D__47fea0f5_18d4_4cd1_aa0d_eed7dd9e6fe3"/>
+            <layer id="R_seau_routier__3D__d02ec397_9b97_4d7c_91ad_61155960352b"/>
+            <layer id="Hydrographie__3D__8dc7c618_f259_4f79_be79_18483d3f9f0d"/>
+            <layer id="Courbes_de_niveau_100_m__3D__bae65b8b_abdd_4731_be13_5203a4f69c2a"/>
+            <layer id="Districts_d_Ihorombe_01f6b3e7_9149_4850_b982_4a1755faf38e"/>
+            <layer id="R_gion_d_Ihorombe_041fa732_a6aa_4600_9560_efa4d9646c40"/>
+            <layer id="Relief_hypsom_trique_Ihorombe_d8724be8_3a21_4ee3_b534_04cd867b3c0f"/>
+            <layer id="Ombrage_du_relief_fe6217fb_a763_4aee_a188_64d1460f91e3"/>
+            <layer id="MNT_Copernicus_90_m__Terrain_3D__447fa7ae_3aae_4ff8_b4e1_8be8453cf58a"/>
+          </layers>
+          <generator type="dem"/>
+        </terrain>
+        <shadow-rendering light-source="b55f1c76-804a-447a-b81c-02751198b7eb" max-shadow-rendering-distance="1500" shadow-bias="1.0000000000000001e-05" shadow-rendering-enabled="0"/>
+        <screen-space-ambient-occlusion enabled="0" intensity="0.5" radius="25" threshold="0.5"/>
+        <bloom enabled="0" intensity="0.050000000000000003" radius="0.0050000000000000001"/>
+        <color-grading exposure="0" tone-mapping="Clamp"/>
+        <debug flags="0" stop-updates="0"/>
+        <eye-dome-lighting enabled="0" eye-dome-lighting-distance="1" eye-dome-lighting-strength="1000"/>
+        <navigation-sync view-frustum-visualization-enabled="0" view-sync-mode="0"/>
+        <debug-settings depthmap-corner="2" depthmap-enabled="0" depthmap-size="0.20000000000000001"/>
+        <axis3d defaultViewportSize="40" horizontal="End" maxViewportRatio="0.5" minViewportRatio="0.06" mode="Crs" vertical="Top"/>
+      </qgis3d>
+      <camera dist="308043.72" pitch="0" xMap="646867.41696093488" yMap="7491179.8145975992" yaw="0" zMap="-2592.2578125"/>
+      <animation3d interpolation="0" widget-visible="0">
+        <keyframes/>
+      </animation3d>
+    </view>
+  </mapViewDocks3D>
   <Bookmarks/>
   <Sensors/>
   <ProjectViewSettings UseProjectScales="0" rotation="0">
     <Scales/>
-    <DefaultViewExtent xmax="738772.79584298259578645" xmin="487754.79904101300053298" ymax="7619811.09902142733335495" ymin="7372175.8901087548583746">
+    <DefaultViewExtent xmax="727832.77799323573708534" xmin="601658.06348565989173949" ymax="7579771.03252399433404207" ymin="7455953.42806765902787447">
       <spatialrefsys nativeFormat="Wkt">
         <wkt>PROJCRS["WGS 84 / UTM zone 38S",BASEGEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["World Geodetic System 1984 (Transit)"],MEMBER["World Geodetic System 1984 (G730)"],MEMBER["World Geodetic System 1984 (G873)"],MEMBER["World Geodetic System 1984 (G1150)"],MEMBER["World Geodetic System 1984 (G1674)"],MEMBER["World Geodetic System 1984 (G1762)"],MEMBER["World Geodetic System 1984 (G2139)"],MEMBER["World Geodetic System 1984 (G2296)"],ELLIPSOID["WGS 84",6378137,298.257223563,LENGTHUNIT["metre",1]],ENSEMBLEACCURACY[2.0]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],ID["EPSG",4326]],CONVERSION["UTM zone 38S",METHOD["Transverse Mercator",ID["EPSG",9807]],PARAMETER["Latitude of natural origin",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8801]],PARAMETER["Longitude of natural origin",45,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8802]],PARAMETER["Scale factor at natural origin",0.9996,SCALEUNIT["unity",1],ID["EPSG",8805]],PARAMETER["False easting",500000,LENGTHUNIT["metre",1],ID["EPSG",8806]],PARAMETER["False northing",10000000,LENGTHUNIT["metre",1],ID["EPSG",8807]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1]],USAGE[SCOPE["Navigation and medium accuracy spatial referencing."],AREA["Between 42°E and 48°E, southern hemisphere between 80°S and equator, onshore and offshore. Madagascar."],BBOX[-80,42,0,48]],ID["EPSG",32738]]</wkt>
         <proj4>+proj=utm +zone=38 +south +datum=WGS84 +units=m +no_defs</proj4>
@@ -4348,7 +4568,7 @@
       </spatialrefsys>
     </DefaultViewExtent>
   </ProjectViewSettings>
-  <ProjectStyleSettings DefaultSymbolOpacity="1" RandomizeDefaultSymbolColor="1" colorModel="Rgb" iccProfileId="attachment:///" projectStyleId="attachment:///HwXBNJ_styles.db">
+  <ProjectStyleSettings DefaultSymbolOpacity="1" RandomizeDefaultSymbolColor="1" colorModel="Rgb" iccProfileId="attachment:///QGIS4-RkquPU" projectStyleId="attachment:///BJjjws_styles.db">
     <databases/>
   </ProjectStyleSettings>
   <ProjectTimeSettings cumulativeTemporalRange="0" frameRate="1" timeStep="1" timeStepUnit="h" totalMovieFrames="100"/>
@@ -4399,7 +4619,7 @@
       </spatialrefsys>
     </CoordinateCustomCrs>
   </ProjectDisplaySettings>
-  <ProjectGpsSettings autoAddTrackVertices="0" autoCommitFeatures="0" destinationFollowsActiveLayer="1" destinationLayer="">
+  <ProjectGpsSettings autoAddTrackVertices="0" autoCommitFeatures="0" destinationFollowsActiveLayer="1" destinationLayer="Localit_s__3D__47fea0f5_18d4_4cd1_aa0d_eed7dd9e6fe3" destinationLayerName="Localités (3D)" destinationLayerProvider="ogr" destinationLayerSource="/home/niaina/CONTRIBUTION_2026/CARTOGRAPHIE/data/processed/ihorombe_relief_3d.gpkg|layername=places_3d">
     <timeStampFields/>
   </ProjectGpsSettings>
 </qgis>
