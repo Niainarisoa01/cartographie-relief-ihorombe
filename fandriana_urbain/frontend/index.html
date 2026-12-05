@@ -83,6 +83,21 @@
           </select>
         </div>
         <div class="legend-list" id="legendList"></div>
+        <details class="legend-details">
+          <summary>Légende Voirie &amp; Équipements publics</summary>
+          <div class="legend-list mt-section" aria-label="Hiérarchie des routes et équipements">
+            <div class="legend-item"><span class="road-swatch road-primary"></span><span>RN / Axe goudronné (primary)</span></div>
+            <div class="legend-item"><span class="road-swatch road-secondary"></span><span>Route secondaire (secondary)</span></div>
+            <div class="legend-item"><span class="road-swatch road-tertiary"></span><span>Route communale (tertiary)</span></div>
+            <div class="legend-item"><span class="road-swatch road-local"></span><span>Rue résidentielle</span></div>
+            <div class="legend-item"><span class="road-swatch road-track"></span><span>Piste rurale / chemin</span></div>
+            <div class="legend-item"><span class="legend-dot dot-edu"></span><span>EPP / CEG / Lycée</span></div>
+            <div class="legend-item"><span class="legend-dot dot-health"></span><span>CSB / CHRD Santé</span></div>
+            <div class="legend-item"><span class="legend-dot dot-water"></span><span>Point d'eau potable</span></div>
+            <div class="legend-item"><span class="legend-dot dot-market"></span><span>Marché communal</span></div>
+            <div class="legend-item"><span class="legend-dot dot-public"></span><span>Bâtiment public</span></div>
+          </div>
+        </details>
       </section>
 
       <section class="section">
@@ -164,13 +179,32 @@
 
     <main class="map-stage">
       <div class="top-bar">
+        <button type="button" class="icon-btn" id="toggleSidebarBtn" aria-label="Afficher ou masquer le panneau latéral" aria-expanded="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
         <div class="live-pill" aria-live="polite">
           <span class="live-dot" id="liveDot"></span>
           <span id="liveText">Connexion temps réel...</span>
         </div>
+        <button type="button" class="btn btn-sm" id="toggle3dBtn">Vue 3D</button>
+        <button type="button" class="btn btn-sm" id="measureToolBtn">Mesurer</button>
+        <select id="basemapSelect" class="top-bar-select" aria-label="Fond de carte">
+          <option value="relief">Fond : Relief MNT 30 m</option>
+          <option value="cadastral">Fond : Cadastral net</option>
+          <option value="resilience">Fond : Risques BNGRC</option>
+        </select>
       </div>
 
       <div id="map" role="region" aria-label="Carte urbaine par maison de Fandriana"></div>
+      <div class="map-tooltip" id="mapTooltip" hidden></div>
+
+      <div class="mode-banner measure-banner" id="measureBanner" hidden>
+        <span id="measureText">Mesure (0 pts)</span>
+        <button type="button" class="btn btn-sm" id="clearMeasureBtn">Effacer</button>
+      </div>
 
       <div class="mode-banner" id="addBanner" hidden>
         Cliquez sur la carte à l'emplacement exact de la nouvelle maison (Échap pour annuler)
@@ -621,7 +655,10 @@
   <script src="./vendor/maplibre-gl.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/ui.js"></script>
+  <script src="./js/map_style.js"></script>
   <script src="./js/map.js"></script>
+  <script src="./js/map_labels.js"></script>
+  <script src="./js/map_tools.js"></script>
   <script src="./js/households.js"></script>
   <script src="./js/fokontany.js"></script>
   <script src="./js/phase2_infra.js"></script>

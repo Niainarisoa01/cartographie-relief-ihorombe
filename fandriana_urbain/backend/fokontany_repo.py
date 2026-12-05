@@ -174,9 +174,23 @@ def export_fokontany_geojson(user: AuthUser, commune: str | None = None) -> dict
         cur.execute(
             f"""
             SELECT f.id, f.name, f.pcode, f.is_official, f.source, c.name AS commune_name,
+                   COALESCE(hs.houses_count, 0) AS houses_count,
+                   COALESCE(hs.verified_count, 0) AS verified_count,
+                   COALESCE(hs.alerts_count, 0) AS alerts_count,
+                   COALESCE(hs.high_slope_count, 0) AS high_slope_count,
                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(f.geom, 0.0002)) AS geom_json
             FROM fokontany f
             JOIN communes c ON c.id = f.commune_id
+            LEFT JOIN (
+                SELECT fokontany_id,
+                       COUNT(*) AS houses_count,
+                       SUM(CASE WHEN verification_status = 'verifie_terrain' THEN 1 ELSE 0 END) AS verified_count,
+                       SUM(CASE WHEN alert_level = 'alerte' THEN 1 ELSE 0 END) AS alerts_count,
+                       SUM(CASE WHEN slope_deg >= 16.0 THEN 1 ELSE 0 END) AS high_slope_count
+                FROM houses
+                WHERE lifecycle_status = 'actif'
+                GROUP BY fokontany_id
+            ) hs ON hs.fokontany_id = f.id
             {where_sql}
             ORDER BY c.name, f.name
             """,
@@ -186,6 +200,8 @@ def export_fokontany_geojson(user: AuthUser, commune: str | None = None) -> dict
         for r in cur.fetchall():
             if not r["geom_json"]:
                 continue
+            hc = int(r["houses_count"] or 0)
+            vc = int(r["verified_count"] or 0)
             features.append(
                 {
                     "type": "Feature",
@@ -197,6 +213,11 @@ def export_fokontany_geojson(user: AuthUser, commune: str | None = None) -> dict
                         "commune": r["commune_name"],
                         "is_official": r["is_official"],
                         "source": r["source"],
+                        "houses_count": hc,
+                        "verified_count": vc,
+                        "alerts_count": int(r["alerts_count"] or 0),
+                        "high_slope_count": int(r["high_slope_count"] or 0),
+                        "verified_pct": round(100.0 * vc / hc, 1) if hc > 0 else 0.0,
                     },
                     "geometry": json.loads(r["geom_json"]),
                 }

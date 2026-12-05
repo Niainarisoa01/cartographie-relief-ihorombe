@@ -1,0 +1,233 @@
+(function () {
+  "use strict";
+
+  const app = window.SigApp;
+  const { state } = app;
+
+  const ROAD_LABELS = {
+    primary: "RN / Route principale (goudron)",
+    secondary: "Route secondaire (RIP)",
+    tertiary: "Route communale / tertiaire",
+    residential: "Rue urbaine / résidentielle",
+    unclassified: "Piste rurale / chemin",
+  };
+
+  const INFRA_SHORT = {
+    epp: "EPP",
+    ceg: "CEG",
+    lycee: "Lycée",
+    csb: "CSB",
+    chrd: "CHRD",
+    point_eau: "Eau",
+    marche: "Marché",
+    batiment_public: "Public",
+    piste_rurale: "Piste",
+    ouvrage_hydroagricole: "Hydro",
+  };
+
+  let fktLabelsList = [];
+  let fktMarkers = [];
+  let infraMarkers = [];
+  let hydroLabels = [];
+  let hydroMarkers = [];
+
+  function loadHydroRoadLabels() {
+    if (hydroLabels.length) return;
+    Promise.all([
+      fetch("./data/waterways.geojson").then((r) => (r.ok ? r.json() : { features: [] })),
+      fetch("./data/roads.geojson").then((r) => (r.ok ? r.json() : { features: [] })),
+    ])
+      .then(([wat, rds]) => {
+        const seen = new Set();
+        for (const f of wat.features || []) {
+          const name = (f.properties?.name || "").trim();
+          const coords = f.geometry?.coordinates || [];
+          if (!name || seen.has("w:" + name) || !coords.length) continue;
+          seen.add("w:" + name);
+          const mid = coords[Math.floor(coords.length / 2)];
+          if (Array.isArray(mid) && typeof mid[0] === "number") {
+            hydroLabels.push({ kind: "water", name, lon: mid[0], lat: mid[1] });
+          }
+        }
+        for (const f of rds.features || []) {
+          const name = (f.properties?.name || "").trim();
+          const hw = f.properties?.highway;
+          const coords = f.geometry?.coordinates || [];
+          if (!name || (hw !== "primary" && hw !== "secondary") || seen.has("r:" + name) || !coords.length) continue;
+          seen.add("r:" + name);
+          const mid = coords[Math.floor(coords.length / 2)];
+          if (Array.isArray(mid) && typeof mid[0] === "number") {
+            hydroLabels.push({ kind: "road", name, lon: mid[0], lat: mid[1] });
+          }
+        }
+        refreshOverlayLabels();
+      })
+      .catch(() => {});
+  }
+
+  function clearMarkers(arr) {
+    arr.forEach((m) => m.remove());
+    arr.length = 0;
+  }
+
+  function setFokontanyDirectory(items) {
+    fktLabelsList = items || [];
+    loadHydroRoadLabels();
+    refreshOverlayLabels();
+  }
+
+  function refreshOverlayLabels() {
+    const map = state.map;
+    if (!map) return;
+
+    const bounds = map.getBounds();
+    const z = map.getZoom();
+
+    clearMarkers(fktMarkers);
+    const showFkt = document.getElementById("toggleFktLayer")?.checked && z >= 12.2;
+    if (showFkt) {
+      let count = 0;
+      for (const fkt of fktLabelsList) {
+        if (fkt.center_lon == null || fkt.center_lat == null) continue;
+        if (!bounds.contains([fkt.center_lon, fkt.center_lat])) continue;
+        const el = document.createElement("div");
+        el.className = "fkt-map-label";
+        el.textContent = fkt.name;
+        const mk = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([fkt.center_lon, fkt.center_lat])
+          .addTo(map);
+        fktMarkers.push(mk);
+        count += 1;
+        if (count >= 28) break;
+      }
+    }
+
+    clearMarkers(infraMarkers);
+    const showInfra = document.getElementById("toggleInfraLayer")?.checked && z >= 13.5;
+    if (showInfra && state.infraGeoJson && Array.isArray(state.infraGeoJson.features)) {
+      let count = 0;
+      for (const feat of state.infraGeoJson.features) {
+        if (!feat.geometry || feat.geometry.type !== "Point") continue;
+        const [lon, lat] = feat.geometry.coordinates;
+        if (!bounds.contains([lon, lat])) continue;
+        const p = feat.properties || {};
+        const el = document.createElement("div");
+        el.className = "infra-map-label";
+        el.textContent = (INFRA_SHORT[p.infra_type] || p.infra_type) + " · " + (p.name || "");
+        const mk = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -10] })
+          .setLngLat([lon, lat])
+          .addTo(map);
+        infraMarkers.push(mk);
+        count += 1;
+        if (count >= 25) break;
+      }
+    }
+
+    clearMarkers(hydroMarkers);
+    if (z >= 12.2 && hydroLabels.length) {
+      let count = 0;
+      for (const lbl of hydroLabels) {
+        if (!bounds.contains([lbl.lon, lbl.lat])) continue;
+        const el = document.createElement("div");
+        el.className = lbl.kind === "water" ? "water-map-label" : "road-map-label";
+        el.textContent = lbl.name;
+        const mk = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([lbl.lon, lbl.lat])
+          .addTo(map);
+        hydroMarkers.push(mk);
+        count += 1;
+        if (count >= 12) break;
+      }
+    }
+  }
+
+  function buildTooltipLines(lines) {
+    const tip = document.getElementById("mapTooltip");
+    const nodes = lines.map((txt, idx) => {
+      const div = document.createElement("div");
+      div.className = idx === 0 ? "tip-title" : "tip-line";
+      div.textContent = txt;
+      return div;
+    });
+    tip.replaceChildren(...nodes);
+  }
+
+  function showTooltipAt(x, y, lines) {
+    const tip = document.getElementById("mapTooltip");
+    if (!tip) return;
+    buildTooltipLines(lines);
+    tip.hidden = false;
+    tip.style.transform = "translate3d(" + Math.round(x + 14) + "px, " + Math.round(y + 14) + "px, 0)";
+  }
+
+  function hideTooltip() {
+    const tip = document.getElementById("mapTooltip");
+    if (tip) tip.hidden = true;
+  }
+
+  function bindHoverTooltip(map) {
+    map.on("mousemove", (e) => {
+      if (state.createMode || state.correctGeomHouseId || (app.mapTools && app.mapTools.isMeasuring())) {
+        hideTooltip();
+        return;
+      }
+      const infraHits = map.queryRenderedFeatures(e.point, { layers: ["infrastructures-pt"] });
+      if (infraHits.length) {
+        const p = infraHits[0].properties || {};
+        showTooltipAt(e.point.x, e.point.y, [
+          (INFRA_SHORT[p.infra_type] || p.infra_type) + " — " + (p.name || p.code),
+          (p.commune_name || "") + (p.fokontany_name ? " / " + p.fokontany_name : ""),
+          "État : " + (p.status || "-") + " • " + (p.seasonal_access || ""),
+        ]);
+        return;
+      }
+
+      const houseHits = map.queryRenderedFeatures(e.point, { layers: ["houses-fill", "houses-3d"] });
+      if (houseHits.length) {
+        const p = houseHits[0].properties || {};
+        const statusTxt =
+          p.verification_status === "verifie_terrain" ? "Vérifié terrain" : "Estimé — À vérifier";
+        const hhCount = p.households_count != null ? "Ménages : " + p.households_count : "Occ. : " + (p.occupants || 0);
+        showTooltipAt(e.point.x, e.point.y, [
+          p.id + " · " + (p.fokontany || ""),
+          statusTxt + " • " + hhCount,
+          "Pente : " + (p.slope_deg ?? "-") + "° • Alerte : " + (p.alert_level || "normal"),
+        ]);
+        return;
+      }
+
+      if (map.getZoom() < 13 && map.getLayer("fokontany-choropleth")) {
+        const fktHits = map.queryRenderedFeatures(e.point, { layers: ["fokontany-choropleth"] });
+        if (fktHits.length) {
+          const fp = fktHits[0].properties || {};
+          showTooltipAt(e.point.x, e.point.y, [
+            (fp.name || "") + " (" + (fp.commune || "") + ")",
+            (fp.houses_count || 0) + " bâtis • " + (fp.verified_pct || 0) + "% vérifiés",
+            "Alertes : " + (fp.alerts_count || 0) + " • Pente >= 16° : " + (fp.high_slope_count || 0),
+          ]);
+          return;
+        }
+      }
+
+      const roadHits = map.queryRenderedFeatures(e.point, { layers: ["roads-line"] });
+      if (roadHits.length) {
+        const p = roadHits[0].properties || {};
+        const cat = ROAD_LABELS[p.highway] || p.highway || "Voirie";
+        showTooltipAt(e.point.x, e.point.y, [
+          cat,
+          p.name ? "Nom : " + p.name : "Réseau routier (" + (p.highway || "-") + ")",
+        ]);
+        return;
+      }
+      hideTooltip();
+    });
+
+    map.on("mouseleave", () => hideTooltip());
+  }
+
+  app.mapLabels = {
+    setFokontanyDirectory,
+    refreshOverlayLabels,
+    bindHoverTooltip,
+  };
+})();

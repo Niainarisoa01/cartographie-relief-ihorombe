@@ -94,6 +94,8 @@ def test_official_fokontany_import_and_rbac_fiches(client: TestClient, p1_accoun
     gj = client.get("/api/fokontany.geojson").json()
     assert gj["type"] == "FeatureCollection"
     assert len(gj["features"]) == 302
+    assert "houses_count" in gj["features"][0]["properties"]
+    assert "verified_pct" in gj["features"][0]["properties"]
 
     # Maire de Fandriana ne voit que les 43 Fokontany de la commune de Fandriana
     u_maire, pw_maire = p1_accounts["maire"]

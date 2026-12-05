@@ -1,46 +1,31 @@
-# Système de Gestion Territoriale — District de Fandriana (Phase 0 : PostGIS + RBAC)
+# SIG-District Fandriana — WebSIG Sécurisé (Phases 0, 1 & 2)
 
-Plateforme WebSIG sécurisée de suivi **maison par maison** pour l'ensemble du **District de Fandriana (13 communes, 97 359 bâtiments)**.
+Application opérationnelle de gestion territoriale par bâtiment et par ménage pour le **District de Fandriana** (`13 communes`, `302 Fokontany officiels`, `97 359 bâtiments` actifs dans PostgreSQL/PostGIS).
 
-## Architecture Phase 0
+> Voir également la documentation complète à la racine du dépôt : [README principal](../README.md).
 
-```text
-fandriana_urbain/
-├── run_server.py                     # Démarre PostGIS local, charge .env.local et lance FastAPI (127.0.0.1:8085)
-├── alembic.ini & alembic/            # Migrations versionnées PostGIS (0001_phase0_postgis)
-├── docker-compose.yml & .env.example # Déploiement conteneurisé PostGIS 16 + API
-├── scripts/
-│   ├── pg_local.sh                   # Cluster PostgreSQL + PostGIS local (127.0.0.1:5433, rôle sig_app)
-│   └── backup_postgis.sh             # Sauvegarde quotidienne chiffrée AES-256-CBC (pg_dump + openssl)
-├── pipeline/
-│   ├── config.py                     # Configuration territoriale
-│   ├── district_cli.py               # CLI unifié multi-districts (--district "Fandriana" / "Ihosy")
-│   ├── 01_fetch_fandriana.py         # GADM 4, Copernicus DEM 30 m, Google Open Buildings v3, OSM
-│   ├── 02_build_urban_db.py          # Calculs Z/pente 30 m + tuiles locales + SQLite initial
-│   └── 03_migrate_sqlite_to_postgis.py # Migration non destructive -> PostGIS + comptes RBAC Argon2id
-├── backend/
-│   ├── security.py                   # Argon2id, sessions HttpOnly, CSRF, RBAC territorial, masquage PII
-│   ├── pg_database.py                # Couche PostGIS paramétrée, qualité des données, audit immuable, export .gpkg
-│   ├── schemas.py                    # Validation stricte Pydantic v2
-│   ├── realtime.py                   # Hub SSE temps réel
-│   └── app.py                        # API FastAPI sécurisée
-├── frontend/                         # Interface WebSIG (connexion RBAC, badge "Estimé — À vérifier", audit)
-└── tests/
-    └── test_phase0_security_and_postgis.py # Suite d'intégration pytest contre PostGIS réel
-```
+## Modules intégrés
 
-## Utilisation
+- **Phase 0 (Socle PostGIS & Sécurité)** : PostgreSQL + PostGIS + Alembic, Argon2id, cookies `HttpOnly`, CSRF (`X-CSRF-Token`), RBAC territorial (`super_admin`, `chef_district`, `maire`, `chef_fokontany`, `agent_terrain`, `observateur`), masquage PII, journal immuable `audit_logs`, temps réel SSE, export QGIS `.gpkg`, sauvegarde chiffrée `AES-256-CBC`.
+- **Phase 1 (Référentiel Fokontany & Bâti/Ménage)** : 302 Fokontany officiels (BNGRC/FTM/OCHA COD-AB) avec jointure spatiale `ST_Contains`, table relationnelle `households` (0..N ménages par bâtiment), pièces jointes hors racine web (`storage/attachments/`, contrôle magic-bytes <= 5 Mio), workflow non destructif (`archived_from` / `replaced_by_id`).
+- **Phase 2 (4 Modules Métiers)** :
+  1. Infrastructures & accessibilité spatiale PostGIS (`< 500 m` eau, `< 5 km` CSB, `< 2 km` EPP).
+  2. Économie locale & fiscalité communale IFPB/IFT (restreinte Mairie/District).
+  3. Projets PCD/PRD/PIC & arbitrage des zones déficitaires.
+  4. Risques naturels & plan de contingence BNGRC (`13 070` bâtis >= 16°, bas-fonds inondables).
+
+## Commandes usuelles
 
 ```bash
-# 1. Démarrer l'application (lance PostgreSQL/PostGIS local + FastAPI sur 127.0.0.1:8085)
+# Démarrer PostGIS local + API FastAPI (http://127.0.0.1:8085/)
 .venv/bin/python fandriana_urbain/run_server.py
 
-# 2. Consulter les identifiants initiaux générés lors de la migration (fichier 0600 local)
-cat fandriana_urbain/.initial_accounts.txt
+# Appliquer les migrations Alembic
+cd fandriana_urbain && ../.venv/bin/alembic upgrade head
 
-# 3. Exécuter les tests d'intégration (PostGIS + RBAC + CSRF + Audit)
-cd fandriana_urbain && ../.venv/bin/pytest -v tests/test_phase0_security_and_postgis.py
+# Exécuter les 13 tests d'intégration (Phases 0, 1 et 2)
+cd fandriana_urbain && ../.venv/bin/pytest -v
 
-# 4. Lancer une sauvegarde chiffrée manuelle
+# Sauvegarde quotidienne chiffrée (AES-256-CBC PBKDF2)
 fandriana_urbain/scripts/backup_postgis.sh
 ```

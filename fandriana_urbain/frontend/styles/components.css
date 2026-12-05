@@ -428,3 +428,30 @@
   color: var(--text-2);
   background: var(--surface-alt);
 }
+
+.road-swatch {
+  display: inline-block;
+  width: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.road-primary { height: 6px; background: #EA580C; border: 1.5px solid #7C2D12; }
+.road-secondary { height: 5px; background: #F59E0B; border: 1px solid #92400E; }
+.road-tertiary { height: 4px; background: #FACC15; border: 1px solid #78350F; }
+.road-local { height: 3px; background: #E4E4E7; border: 1px solid #71717A; }
+.road-track { height: 2px; background: #A1A1AA; }
+
+.legend-details summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  margin-top: 10px;
+}
+
+.dot-edu { background: #2563EB; border-radius: 50%; }
+.dot-health { background: #DC2626; border-radius: 50%; }
+.dot-water { background: #0284C7; border-radius: 50%; }
+.dot-market { background: #D97706; border-radius: 50%; }
+.dot-public { background: #6D28D9; border-radius: 50%; }

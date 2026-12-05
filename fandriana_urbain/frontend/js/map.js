@@ -2,7 +2,7 @@
   "use strict";
 
   const app = window.SigApp;
-  const { DISTRICT_CENTER, DISTRICT_ZOOM, HOUSE_DETAIL_MIN_ZOOM, COLOR_SCHEMES, state, dom, ui } = app;
+  const { DISTRICT_CENTER, DISTRICT_ZOOM, HOUSE_DETAIL_MIN_ZOOM, state, dom, ui } = app;
 
   function updateMarkerVisibility() {
     if (!state.map) return;
@@ -156,100 +156,14 @@
     state.sseSource.addEventListener("house_event", onUpdate);
   }
 
-  function buildMapStyle(isDark) {
-    return {
-      version: 8,
-      sources: {
-        "terrain-tiles": {
-          type: "raster",
-          tiles: ["./data/tiles/{z}/{x}/{y}.png"],
-          tileSize: 256,
-          scheme: "xyz",
-          minzoom: 10,
-          maxzoom: 13,
-        },
-        communes: { type: "geojson", data: "./data/communes.geojson" },
-        fokontany: { type: "geojson", data: state.fokontanyGeoJson },
-        hazards: { type: "geojson", data: state.hazardsGeoJson },
-        infrastructures: { type: "geojson", data: state.infraGeoJson },
-        projects: { type: "geojson", data: state.projectsGeoJson },
-        roads: { type: "geojson", data: "./data/roads.geojson" },
-        waterways: { type: "geojson", data: "./data/waterways.geojson" },
-        amenities: { type: "geojson", data: "./data/amenities.geojson" },
-        houses: { type: "geojson", data: state.visibleHousesGeoJson },
-      },
-      layers: [
-        { id: "bg", type: "background", paint: { "background-color": isDark ? "#1C1C1F" : "#EEF1EA" } },
-        { id: "relief-bg", type: "raster", source: "terrain-tiles", paint: { "raster-opacity": isDark ? 0.45 : 0.92 } },
-        { id: "communes-fill", type: "fill", source: "communes", paint: { "fill-color": "#3F3F46", "fill-opacity": 0.04 } },
-        {
-          id: "communes-line",
-          type: "line",
-          source: "communes",
-          paint: { "line-color": isDark ? "#A1A1AA" : "#27272A", "line-width": 1.6, "line-dasharray": [4, 2] },
-        },
-        {
-          id: "fokontany-line",
-          type: "line",
-          source: "fokontany",
-          paint: { "line-color": "#6D28D9", "line-width": 1.0, "line-dasharray": [2, 2], "line-opacity": 0.55 },
-        },
-        {
-          id: "hazards-fill",
-          type: "fill",
-          source: "hazards",
-          layout: { visibility: "none" },
-          paint: { "fill-color": "#B91C1C", "fill-opacity": 0.24 },
-        },
-        { id: "waterways-line", type: "line", source: "waterways", paint: { "line-color": "#2563EB", "line-width": 1.7, "line-opacity": 0.72 } },
-        { id: "roads-casing", type: "line", source: "roads", paint: { "line-color": "#FFFFFF", "line-width": 3.4, "line-opacity": 0.8 } },
-        { id: "roads-line", type: "line", source: "roads", paint: { "line-color": "#71717A", "line-width": 1.7 } },
-        {
-          id: "houses-fill",
-          type: "fill",
-          source: "houses",
-          paint: { "fill-color": COLOR_SCHEMES[dom.colorMode.value].expr, "fill-opacity": 0.88 },
-        },
-        { id: "houses-outline", type: "line", source: "houses", paint: { "line-color": "#18181B", "line-width": 0.65, "line-opacity": 0.6 } },
-        {
-          id: "houses-selected",
-          type: "line",
-          source: "houses",
-          filter: ["==", ["get", "id"], ""],
-          paint: { "line-color": "#6D28D9", "line-width": 3.2 },
-        },
-        {
-          id: "amenities-pt",
-          type: "circle",
-          source: "amenities",
-          filter: ["!=", ["get", "place"], ""],
-          paint: { "circle-radius": 4.2, "circle-color": "#18181B", "circle-stroke-width": 1.4, "circle-stroke-color": "#FFFFFF" },
-        },
-        {
-          id: "infrastructures-pt",
-          type: "circle",
-          source: "infrastructures",
-          filter: ["==", ["geometry-type"], "Point"],
-          paint: { "circle-radius": 5.5, "circle-color": "#1D4ED8", "circle-stroke-width": 1.6, "circle-stroke-color": "#FFFFFF" },
-        },
-        {
-          id: "projects-pt",
-          type: "circle",
-          source: "projects",
-          layout: { visibility: "none" },
-          paint: { "circle-radius": 6.5, "circle-color": "#B45309", "circle-stroke-width": 1.8, "circle-stroke-color": "#FFFFFF" },
-        },
-      ],
-    };
-  }
-
   async function initMapAndData() {
     ui.renderLegend(dom.colorMode.value);
 
-    const [stats, recentEvents, fktGeo, infGeo, prjGeo, hzGeo] = await Promise.all([
+    const [stats, recentEvents, fktGeo, fktList, infGeo, prjGeo, hzGeo] = await Promise.all([
       ui.apiJson("/api/stats"),
       ui.apiJson("/api/events?limit=35"),
       ui.apiJson("/api/fokontany.geojson"),
+      ui.apiJson("/api/fokontany"),
       ui.apiJson("/api/infrastructures.geojson"),
       ui.apiJson("/api/projects.geojson"),
       ui.apiJson("/api/risks/hazards.geojson"),
@@ -273,14 +187,28 @@
         center: DISTRICT_CENTER,
         zoom: DISTRICT_ZOOM,
         pitch: 18,
-        style: buildMapStyle(isDark),
+        style: app.mapStyle.buildMapStyle(isDark),
       });
       state.map = map;
 
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+      map.addControl(
+        new maplibregl.GeolocateControl({
+          positionOptions: { enableHighAccuracy: true },
+          trackUserLocation: true,
+        }),
+        "top-right"
+      );
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
-      map.on("moveend", scheduleViewportRefresh);
-      map.on("zoomend", scheduleViewportRefresh);
+      map.on("moveend", () => {
+        scheduleViewportRefresh();
+        if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
+      });
+      map.on("zoomend", () => {
+        scheduleViewportRefresh();
+        if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
+      });
+      if (app.mapLabels) app.mapLabels.bindHoverTooltip(map);
 
       map.on("mousemove", (e) => {
         if (map.getZoom() >= HOUSE_DETAIL_MIN_ZOOM) {
@@ -291,6 +219,9 @@
       });
 
       map.on("click", (e) => {
+        if (app.mapTools && app.mapTools.handleMapClick(e)) {
+          return;
+        }
         if (state.correctGeomHouseId) {
           const targetId = state.correctGeomHouseId;
           const reason = document.getElementById("wfGeomReason").value.trim() || "Recalage GPS terrain";
@@ -313,17 +244,23 @@
           ui.openNewHouseDrawer(e.lngLat.lng, e.lngLat.lat);
           return;
         }
-        const hits = map.queryRenderedFeatures(e.point, { layers: ["houses-fill"] });
+        const hits = map.queryRenderedFeatures(e.point, { layers: ["houses-fill", "houses-3d"] });
         if (hits.length) {
           ui.openHouseById(hits[0].properties.id, false).catch((err) => ui.showToast(err.message));
         }
       });
 
-      map.on("mouseenter", "houses-fill", () => {
-        if (!state.createMode && !state.correctGeomHouseId) map.getCanvas().style.cursor = "pointer";
-      });
-      map.on("mouseleave", "houses-fill", () => {
-        if (!state.createMode && !state.correctGeomHouseId) map.getCanvas().style.cursor = "";
+      ["houses-fill", "houses-3d"].forEach((lyrId) => {
+        map.on("mouseenter", lyrId, () => {
+          if (!state.createMode && !state.correctGeomHouseId && !(app.mapTools && app.mapTools.isMeasuring())) {
+            map.getCanvas().style.cursor = "pointer";
+          }
+        });
+        map.on("mouseleave", lyrId, () => {
+          if (!state.createMode && !state.correctGeomHouseId && !(app.mapTools && app.mapTools.isMeasuring())) {
+            map.getCanvas().style.cursor = "";
+          }
+        });
       });
     } else if (state.map.getSource("fokontany")) {
       state.map.getSource("fokontany").setData(state.fokontanyGeoJson);
@@ -333,6 +270,7 @@
     }
 
     renderCommuneMarkers();
+    if (app.mapLabels) app.mapLabels.setFokontanyDirectory(fktList);
     if (stats.communes && stats.communes.length === 1 && state.map) {
       const c0 = stats.communes[0];
       state.map.flyTo({ center: [c0.center_lon, c0.center_lat], zoom: 14.3, duration: 800 });

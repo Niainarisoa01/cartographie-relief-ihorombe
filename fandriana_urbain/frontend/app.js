@@ -111,6 +111,18 @@
     if (state.map && state.map.getLayer("houses-fill")) {
       state.map.setPaintProperty("houses-fill", "fill-color", COLOR_SCHEMES[key].expr);
     }
+    if (state.map && state.map.getLayer("houses-3d")) {
+      state.map.setPaintProperty("houses-3d", "fill-extrusion-color", COLOR_SCHEMES[key].expr);
+    }
+    if (state.map && state.map.getLayer("fokontany-choropleth")) {
+      const chExpr =
+        key === "alert_level"
+          ? ["interpolate", ["linear"], ["coalesce", ["get", "alerts_count"], 0], 0, "#F0FDF4", 1, "#FEF3C7", 5, "#FCA5A5", 15, "#DC2626"]
+          : key === "verification_status"
+            ? ["interpolate", ["linear"], ["coalesce", ["get", "verified_pct"], 0], 0, "#E4E4E7", 20, "#BBF7D0", 60, "#22C55E", 100, "#15803D"]
+            : ["interpolate", ["linear"], ["coalesce", ["get", "houses_count"], 0], 0, "#F4F4F5", 100, "#DDD6FE", 350, "#A78BFA", 800, "#6D28D9", 1500, "#4C1D95"];
+      state.map.setPaintProperty("fokontany-choropleth", "fill-color", chExpr);
+    }
   });
 
   dom.filterCommune.addEventListener("change", async () => {
@@ -149,15 +161,28 @@
   });
 
   dom.addHouseModeBtn.addEventListener("click", () => mapCtrl.setCreateMode(!state.createMode));
+  document.getElementById("toggleSidebarBtn").addEventListener("click", (e) => {
+    const sb = document.querySelector(".sidebar");
+    if (!sb) return;
+    const collapsed = sb.classList.toggle("collapsed");
+    e.currentTarget.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    if (state.map) state.map.resize();
+  });
   document.getElementById("toggleFktLayer").addEventListener("change", (e) => {
     if (state.map && state.map.getLayer("fokontany-line")) {
       state.map.setLayoutProperty("fokontany-line", "visibility", e.target.checked ? "visible" : "none");
     }
+    if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
   });
   document.getElementById("toggleInfraLayer").addEventListener("change", (e) => {
+    const vis = e.target.checked ? "visible" : "none";
     if (state.map && state.map.getLayer("infrastructures-pt")) {
-      state.map.setLayoutProperty("infrastructures-pt", "visibility", e.target.checked ? "visible" : "none");
+      state.map.setLayoutProperty("infrastructures-pt", "visibility", vis);
     }
+    if (state.map && state.map.getLayer("infrastructures-line")) {
+      state.map.setLayoutProperty("infrastructures-line", "visibility", vis);
+    }
+    if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
   });
   document.getElementById("toggleHazardLayer").addEventListener("change", (e) => {
     const vis = e.target.checked ? "visible" : "none";
@@ -257,5 +282,6 @@
   if (app.fokontany) app.fokontany.bindEvents();
   if (app.phase2Infra) app.phase2Infra.bindEvents();
   if (app.phase2Gov) app.phase2Gov.bindEvents();
+  if (app.mapTools) app.mapTools.bindEvents();
   boot();
 })();

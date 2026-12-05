@@ -1,0 +1,249 @@
+(function () {
+  "use strict";
+
+  const app = window.SigApp;
+  const { COLOR_SCHEMES, state, dom } = app;
+
+  const ROAD_SORT_KEY = [
+    "match",
+    ["get", "highway"],
+    "primary", 5,
+    "secondary", 4,
+    "tertiary", 3,
+    "residential", 2,
+    1,
+  ];
+
+  const ROAD_CASING_WIDTH = [
+    "interpolate", ["linear"], ["zoom"],
+    11, ["match", ["get", "highway"], "primary", 3.8, "secondary", 2.8, "tertiary", 1.8, 0.8],
+    15, ["match", ["get", "highway"], "primary", 9.6, "secondary", 7.2, "tertiary", 5.2, "residential", 3.8, 2.2],
+    18, ["match", ["get", "highway"], "primary", 14.5, "secondary", 11.0, "tertiary", 8.0, "residential", 6.0, 3.4],
+  ];
+
+  const ROAD_LINE_WIDTH = [
+    "interpolate", ["linear"], ["zoom"],
+    11, ["match", ["get", "highway"], "primary", 2.2, "secondary", 1.5, "tertiary", 0.9, 0.4],
+    15, ["match", ["get", "highway"], "primary", 6.8, "secondary", 5.0, "tertiary", 3.6, "residential", 2.4, 1.2],
+    18, ["match", ["get", "highway"], "primary", 11.0, "secondary", 8.2, "tertiary", 5.8, "residential", 4.2, 2.0],
+  ];
+
+  function buildMapStyle(isDark) {
+    const minorCasing = isDark ? "#27272A" : "#71717A";
+    const localFill = isDark ? "#3F3F46" : "#F4F4F5";
+    const trackFill = isDark ? "#52525B" : "#D4D4D8";
+
+    return {
+      version: 8,
+      sources: {
+        "terrain-tiles": {
+          type: "raster",
+          tiles: ["./data/tiles/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          scheme: "xyz",
+          minzoom: 10,
+          maxzoom: 13,
+        },
+        communes: { type: "geojson", data: "./data/communes.geojson" },
+        fokontany: { type: "geojson", data: state.fokontanyGeoJson },
+        hazards: { type: "geojson", data: state.hazardsGeoJson },
+        infrastructures: { type: "geojson", data: state.infraGeoJson },
+        projects: { type: "geojson", data: state.projectsGeoJson },
+        roads: { type: "geojson", data: "./data/roads.geojson" },
+        waterways: { type: "geojson", data: "./data/waterways.geojson" },
+        contours: { type: "geojson", data: "./data/contours.geojson" },
+        amenities: { type: "geojson", data: "./data/amenities.geojson" },
+        houses: { type: "geojson", data: state.visibleHousesGeoJson },
+        measure: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": isDark ? "#1C1C1F" : "#EEF1EA" } },
+        { id: "relief-bg", type: "raster", source: "terrain-tiles", paint: { "raster-opacity": isDark ? 0.45 : 0.92 } },
+        {
+          id: "fokontany-choropleth",
+          type: "fill",
+          source: "fokontany",
+          maxzoom: 13,
+          paint: {
+            "fill-color": [
+              "interpolate", ["linear"], ["coalesce", ["get", "houses_count"], 0],
+              0, "#F4F4F5",
+              100, "#DDD6FE",
+              350, "#A78BFA",
+              800, "#6D28D9",
+              1500, "#4C1D95",
+            ],
+            "fill-opacity": 0.42,
+          },
+        },
+        {
+          id: "contours-line",
+          type: "line",
+          source: "contours",
+          minzoom: 11.5,
+          paint: {
+            "line-color": isDark ? "#71717A" : "#78716C",
+            "line-width": ["case", ["==", ["get", "major"], 1], 1.15, 0.55],
+            "line-opacity": 0.24,
+          },
+        },
+        { id: "communes-fill", type: "fill", source: "communes", paint: { "fill-color": "#3F3F46", "fill-opacity": 0.04 } },
+        {
+          id: "communes-line",
+          type: "line",
+          source: "communes",
+          paint: { "line-color": isDark ? "#A1A1AA" : "#27272A", "line-width": 1.6, "line-dasharray": [4, 2] },
+        },
+        {
+          id: "fokontany-line",
+          type: "line",
+          source: "fokontany",
+          paint: { "line-color": "#6D28D9", "line-width": 1.0, "line-dasharray": [2, 2], "line-opacity": 0.55 },
+        },
+        {
+          id: "hazards-fill",
+          type: "fill",
+          source: "hazards",
+          layout: { visibility: "none" },
+          paint: { "fill-color": "#B91C1C", "fill-opacity": 0.24 },
+        },
+        { id: "waterways-line", type: "line", source: "waterways", paint: { "line-color": "#2563EB", "line-width": 1.7, "line-opacity": 0.72 } },
+        {
+          id: "roads-casing",
+          type: "line",
+          source: "roads",
+          layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ROAD_SORT_KEY },
+          paint: {
+            "line-color": [
+              "match", ["get", "highway"],
+              "primary", "#7C2D12",
+              "secondary", "#92400E",
+              "tertiary", "#78350F",
+              minorCasing,
+            ],
+            "line-width": ROAD_CASING_WIDTH,
+            "line-opacity": [
+              "match", ["get", "highway"],
+              "primary", 0.95,
+              "secondary", 0.9,
+              "tertiary", 0.85,
+              0.7,
+            ],
+          },
+        },
+        {
+          id: "roads-line",
+          type: "line",
+          source: "roads",
+          layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ROAD_SORT_KEY },
+          paint: {
+            "line-color": [
+              "match", ["get", "highway"],
+              "primary", "#EA580C",
+              "secondary", "#F59E0B",
+              "tertiary", "#FACC15",
+              "residential", localFill,
+              trackFill,
+            ],
+            "line-width": ROAD_LINE_WIDTH,
+          },
+        },
+        {
+          id: "houses-fill",
+          type: "fill",
+          source: "houses",
+          paint: { "fill-color": COLOR_SCHEMES[dom.colorMode.value].expr, "fill-opacity": 0.88 },
+        },
+        {
+          id: "houses-outline",
+          type: "line",
+          source: "houses",
+          paint: {
+            "line-color": "#18181B",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.35, 16.5, 0.8],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0.25, 16, 0.72],
+          },
+        },
+        {
+          id: "houses-3d",
+          type: "fill-extrusion",
+          source: "houses",
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": COLOR_SCHEMES[dom.colorMode.value].expr,
+            "fill-extrusion-height": ["*", ["max", 1, ["coalesce", ["get", "levels"], 1]], 3.2],
+            "fill-extrusion-base": 0,
+            "fill-extrusion-opacity": 0.9,
+          },
+        },
+        {
+          id: "houses-selected",
+          type: "line",
+          source: "houses",
+          filter: ["==", ["get", "id"], ""],
+          paint: { "line-color": "#6D28D9", "line-width": 3.2 },
+        },
+        {
+          id: "amenities-pt",
+          type: "circle",
+          source: "amenities",
+          filter: ["!=", ["get", "place"], ""],
+          paint: { "circle-radius": 3.2, "circle-color": "#18181B", "circle-stroke-width": 1.2, "circle-stroke-color": "#FFFFFF" },
+        },
+        {
+          id: "infrastructures-line",
+          type: "line",
+          source: "infrastructures",
+          filter: ["==", ["geometry-type"], "LineString"],
+          paint: { "line-color": "#B45309", "line-width": 2.4, "line-dasharray": [3, 2], "line-opacity": 0.85 },
+        },
+        {
+          id: "infrastructures-pt",
+          type: "circle",
+          source: "infrastructures",
+          filter: ["==", ["geometry-type"], "Point"],
+          paint: {
+            "circle-radius": 6.2,
+            "circle-color": [
+              "match", ["get", "infra_type"],
+              "epp", "#2563EB",
+              "ceg", "#2563EB",
+              "lycee", "#1D4ED8",
+              "csb", "#DC2626",
+              "chrd", "#B91C1C",
+              "point_eau", "#0284C7",
+              "marche", "#D97706",
+              "batiment_public", "#6D28D9",
+              "#0F766E",
+            ],
+            "circle-stroke-width": 1.8,
+            "circle-stroke-color": "#FFFFFF",
+          },
+        },
+        {
+          id: "projects-pt",
+          type: "circle",
+          source: "projects",
+          layout: { visibility: "none" },
+          paint: { "circle-radius": 6.5, "circle-color": "#B45309", "circle-stroke-width": 1.8, "circle-stroke-color": "#FFFFFF" },
+        },
+        {
+          id: "measure-line",
+          type: "line",
+          source: "measure",
+          filter: ["==", ["geometry-type"], "LineString"],
+          paint: { "line-color": "#6D28D9", "line-width": 2.6, "line-dasharray": [3, 2] },
+        },
+        {
+          id: "measure-pts",
+          type: "circle",
+          source: "measure",
+          filter: ["==", ["geometry-type"], "Point"],
+          paint: { "circle-radius": 5, "circle-color": "#6D28D9", "circle-stroke-width": 1.6, "circle-stroke-color": "#FFFFFF" },
+        },
+      ],
+    };
+  }
+
+  app.mapStyle = { buildMapStyle };
+})();
