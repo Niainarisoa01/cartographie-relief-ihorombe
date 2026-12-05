@@ -392,6 +392,7 @@ def write_native_qgis_project(
             QgsMarkerSymbol,
             QgsPalLayerSettings,
             QgsProject,
+            QgsRasterDemTerrainProvider,
             QgsRasterLayer,
             QgsRectangle,
             QgsReferencedRectangle,
@@ -519,9 +520,14 @@ def write_native_qgis_project(
         if lyr_hs.isValid():
             layers_to_add.append((lyr_hs, False))
 
-        # 10. MNT Copernicus 90 m (Terrain 3D)
+        # 10. MNT Copernicus 90 m (Terrain 3D) — activé comme surface d'élévation
         lyr_dem = QgsRasterLayer(str(dem_strict), "MNT Copernicus 90 m (Terrain 3D)")
         if lyr_dem.isValid():
+            ep = lyr_dem.elevationProperties()
+            ep.setEnabled(True)
+            ep.setBandNumber(1)
+            ep.setZScale(1.0)
+            ep.setZOffset(0.0)
             layers_to_add.append((lyr_dem, False))
 
         root = proj.layerTreeRoot()
@@ -529,6 +535,13 @@ def write_native_qgis_project(
             proj.addMapLayer(lyr, False)
             node = root.addLayer(lyr)
             node.setItemVisibilityChecked(checked)
+
+        if lyr_dem.isValid():
+            tp = QgsRasterDemTerrainProvider()
+            tp.setLayer(lyr_dem)
+            tp.setScale(1.0)
+            tp.setOffset(0.0)
+            proj.elevationProperties().setTerrainProvider(tp)
 
         minx, miny, maxx, maxy = bounds
         proj.viewSettings().setDefaultViewExtent(
