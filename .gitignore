@@ -49,5 +49,8 @@ fandriana_urbain/data/processed/
 fandriana_urbain/data/*.db
 fandriana_urbain/data/*.db-wal
 fandriana_urbain/data/*.db-shm
+fandriana_urbain/data/*.mbtiles
+fandriana_urbain/data/*.mbtiles-wal
+fandriana_urbain/data/*.mbtiles-shm
 fandriana_urbain/frontend/data/tiles/
 fandriana_urbain/frontend/data/dem_tiles/

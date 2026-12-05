@@ -52,6 +52,14 @@
           minzoom: 10,
           maxzoom: 13,
         },
+        "sat-tiles": {
+          type: "raster",
+          tiles: ["./api/tiles/sat/{z}/{x}/{y}.jpg"],
+          tileSize: 256,
+          scheme: "xyz",
+          minzoom: 10,
+          maxzoom: 17,
+        },
         communes: { type: "geojson", data: "./data/communes.geojson" },
         fokontany: { type: "geojson", data: state.fokontanyGeoJson },
         hazards: { type: "geojson", data: state.hazardsGeoJson },
@@ -67,6 +75,7 @@
       layers: [
         { id: "bg", type: "background", paint: { "background-color": isDark ? "#1C1C1F" : "#EEF1EA" } },
         { id: "relief-bg", type: "raster", source: "terrain-tiles", paint: { "raster-opacity": isDark ? 0.45 : 0.92 } },
+        { id: "sat-bg", type: "raster", source: "sat-tiles", layout: { visibility: "none" }, paint: { "raster-opacity": 0.96 } },
         {
           id: "fokontany-choropleth",
           type: "fill",

@@ -127,15 +127,33 @@
       (!document.documentElement.getAttribute("data-theme") &&
         window.matchMedia("(prefers-color-scheme: dark)").matches);
 
-    if (mode === "cadastral") {
+    const isSat = mode === "satellite";
+    if (map.getLayer("sat-bg")) {
+      map.setLayoutProperty("sat-bg", "visibility", isSat ? "visible" : "none");
+    }
+
+    if (isSat) {
+      map.setLayoutProperty("relief-bg", "visibility", "none");
+      map.setPaintProperty("bg", "background-color", "#18181B");
+      map.setPaintProperty("contours-line", "line-opacity", 0.16);
+      if (map.getLayer("houses-fill")) map.setPaintProperty("houses-fill", "fill-opacity", 0.34);
+      if (map.getLayer("houses-outline")) map.setPaintProperty("houses-outline", "line-color", "#FACC15");
+      if (map.getLayer("houses-3d")) map.setPaintProperty("houses-3d", "fill-extrusion-opacity", 0.72);
+    } else if (mode === "cadastral") {
       map.setLayoutProperty("relief-bg", "visibility", "none");
       map.setPaintProperty("bg", "background-color", isDark ? "#18181B" : "#F8FAFC");
       map.setPaintProperty("contours-line", "line-opacity", 0.35);
+      if (map.getLayer("houses-fill")) map.setPaintProperty("houses-fill", "fill-opacity", 0.88);
+      if (map.getLayer("houses-outline")) map.setPaintProperty("houses-outline", "line-color", "#18181B");
+      if (map.getLayer("houses-3d")) map.setPaintProperty("houses-3d", "fill-extrusion-opacity", 0.9);
     } else {
       map.setLayoutProperty("relief-bg", "visibility", "visible");
       map.setPaintProperty("relief-bg", "raster-opacity", isDark ? 0.45 : 0.92);
       map.setPaintProperty("bg", "background-color", isDark ? "#1C1C1F" : "#EEF1EA");
       map.setPaintProperty("contours-line", "line-opacity", mode === "resilience" ? 0.45 : 0.24);
+      if (map.getLayer("houses-fill")) map.setPaintProperty("houses-fill", "fill-opacity", 0.88);
+      if (map.getLayer("houses-outline")) map.setPaintProperty("houses-outline", "line-color", "#18181B");
+      if (map.getLayer("houses-3d")) map.setPaintProperty("houses-3d", "fill-extrusion-opacity", 0.9);
     }
 
     const showHazards = mode === "resilience";

@@ -222,3 +222,21 @@ def test_projects_arbitrage_and_resilience_bngrc(client: TestClient, p2_accounts
     assert cont["totals"]["slope_16plus"] >= 13070
     assert cont["totals"]["slope_25plus"] >= 760
     assert len(cont["by_commune"]) == 13
+
+
+def test_offline_satellite_mbtiles_endpoint(client: TestClient, p2_accounts: dict) -> None:
+    client.cookies.clear()
+    assert client.get("/api/tiles/sat/15/20696/18265.jpg").status_code == 401
+
+    u_chef, pw_chef = p2_accounts["chef_district"]
+    _login(client, u_chef, pw_chef)
+    assert client.get("/api/tiles/sat/99/0/0.jpg").status_code == 400
+    r_ok = client.get("/api/tiles/sat/15/20696/18265.jpg")
+    assert r_ok.status_code == 200
+    assert r_ok.headers["content-type"].startswith("image/jpeg")
+    assert r_ok.content[:2] == b"\xff\xd8"
+
+    # Overzoom lissé z18 depuis z17/z15 sans trou hors-ligne
+    r_oz = client.get("/api/tiles/sat/18/165568/146120.jpg")
+    assert r_oz.status_code == 200
+    assert r_oz.content[:2] == b"\xff\xd8"
