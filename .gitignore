@@ -5,6 +5,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
+# Fichiers temporaires et sauvegardes QGIS
+*.qgs~
+*.qgs.qto3settings
+*_attachments.zip
+
 # Données brutes téléchargées (régénérées par src/01_fetch_data.py)
 data/raw/
 
@@ -22,3 +27,11 @@ output/3d/*.2dm
 output/3d/*.obj
 output/3d/*.stl
 output/3d/*.png
+
+# Projet Fandriana : données brutes, base SQLite (97k bâtiments), rasters 30m et tuiles générées
+fandriana_urbain/data/raw/
+fandriana_urbain/data/processed/
+fandriana_urbain/data/*.db
+fandriana_urbain/data/*.db-wal
+fandriana_urbain/data/*.db-shm
+fandriana_urbain/frontend/data/tiles/

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fandriana — Gestion Urbaine &amp; Suivi Temps Réel par Maison</title>
+  <script src="./theme-init.js"></script>
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Tableau de bord communal">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">Amoron'i Mania — Madagascar</p>
+          <h1 class="app-title">Gestion Urbaine Fandriana</h1>
+          <p class="app-subtitle">Suivi temps réel par maison &amp; MNT 30 m</p>
+        </div>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Changer le thème">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+
+      <section class="section">
+        <h2 class="section-title">Situation en direct</h2>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Maisons suivies</span>
+            <span class="kpi-value" id="kpiTotal">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Habitants estimés</span>
+            <span class="kpi-value" id="kpiOccupants">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Alertes actives</span>
+            <span class="kpi-value kpi-danger" id="kpiAlerts">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Vigilances pente</span>
+            <span class="kpi-value kpi-warn" id="kpiVigilance">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Eau JIRAMA</span>
+            <span class="kpi-value kpi-ok" id="kpiWater">--</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">IFPB en retard</span>
+            <span class="kpi-value kpi-warn" id="kpiTaxLate">--</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Mode d'affichage thématique</h2>
+        <div class="field">
+          <label for="colorMode">Colorer les maisons par</label>
+          <select id="colorMode">
+            <option value="alert_level">Alertes &amp; incidents temps réel</option>
+            <option value="usage_type">Type d'usage du bâtiment</option>
+            <option value="water_status">Accès à l'eau potable</option>
+            <option value="electricity_status">Accès à l'électricité</option>
+            <option value="building_condition">État du bâti &amp; risque</option>
+            <option value="tax_status">Situation fiscale (IFPB)</option>
+          </select>
+        </div>
+        <div class="legend-list" id="legendList"></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Recherche &amp; Filtres (13 communes)</h2>
+        <div class="field">
+          <label for="searchInput">ID maison, nom ou rue</label>
+          <input type="search" id="searchInput" placeholder="Ex: FDR-00012, Tsarazaza..." />
+        </div>
+        <div class="field">
+          <label for="filterCommune">Commune (District Fandriana)</label>
+          <select id="filterCommune">
+            <option value="">Toutes les 13 communes</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="filterFokontany">Quartier / Localité</label>
+            <select id="filterFokontany">
+              <option value="">Tous</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterAlert">Niveau d'alerte</label>
+            <select id="filterAlert">
+              <option value="">Tous</option>
+              <option value="alerte">Alerte active</option>
+              <option value="vigilance">Vigilance</option>
+              <option value="normal">Normal</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-full" id="addHouseModeBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Ajouter une maison sur carte
+          </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Flux temps réel (Événements)</h2>
+        <div class="feed-list" id="liveFeed"></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Interopérabilité QGIS</h2>
+        <div class="btn-row">
+          <a class="btn" href="/api/export/gpkg" download>Export QGIS (.gpkg)</a>
+          <a class="btn" href="/api/export/geojson" download>GeoJSON</a>
+        </div>
+      </section>
+    </aside>
+
+    <main class="map-stage">
+      <div class="top-bar">
+        <div class="live-pill" aria-live="polite">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveText">Connexion temps réel...</span>
+        </div>
+      </div>
+
+      <div id="map" role="region" aria-label="Carte urbaine par maison de Fandriana"></div>
+
+      <div class="mode-banner" id="addBanner" hidden>
+        Cliquez sur la carte à l'emplacement exact de la nouvelle maison (Échap pour annuler)
+      </div>
+
+      <div class="status-bar" id="cursorCoords">Lon: -- • Lat: --</div>
+    </main>
+
+    <!-- Panneau droit : Fiche détaillée & mise à jour temps réel d'une maison -->
+    <aside class="drawer" id="houseDrawer" hidden aria-label="Fiche détaillée de la maison">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow" id="drawerSubtitle">Fiche Maison</p>
+          <h2 class="app-title" id="drawerTitle">FDR-0001</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Fermer la fiche">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <section class="section">
+        <div class="house-meta-box" id="houseMetaBox"></div>
+      </section>
+
+      <section class="section">
+        <h3 class="section-title">Situation de la maison</h3>
+        <form id="houseForm">
+          <div class="field">
+            <label for="fName">Nom / Libellé</label>
+            <input type="text" id="fName" maxlength="120" />
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fCommune">Commune</label>
+              <input type="text" id="fCommune" maxlength="80" required />
+            </div>
+            <div class="field">
+              <label for="fFokontany">Quartier / Fokontany</label>
+              <input type="text" id="fFokontany" maxlength="80" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="fAddress">Rue / Adresse</label>
+            <input type="text" id="fAddress" maxlength="160" />
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fUsage">Usage</label>
+              <select id="fUsage">
+                <option value="habitation">Habitation</option>
+                <option value="commerce">Commerce</option>
+                <option value="equipement_public">Équipement public</option>
+                <option value="mixte">Mixte</option>
+                <option value="vacant">Vacant</option>
+                <option value="en_construction">En construction</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fCondition">État du bâti</label>
+              <select id="fCondition">
+                <option value="bon">Bon état</option>
+                <option value="moyen">État moyen</option>
+                <option value="a_rehabiliter">À réhabiliter</option>
+                <option value="risque">Zone à risque</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fOccupants">Occupants</label>
+              <input type="number" id="fOccupants" min="0" max="200" />
+            </div>
+            <div class="field">
+              <label for="fLevels">Niveaux</label>
+              <input type="number" id="fLevels" min="1" max="15" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fOwner">Responsable / Ménage</label>
+              <input type="text" id="fOwner" maxlength="120" />
+            </div>
+            <div class="field">
+              <label for="fPhone">Téléphone</label>
+              <input type="text" id="fPhone" maxlength="32" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fWater">Eau potable</label>
+              <select id="fWater">
+                <option value="jirama">JIRAMA</option>
+                <option value="borne_puits">Borne / Puits</option>
+                <option value="aucun">Aucun accès</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fElec">Électricité</label>
+              <select id="fElec">
+                <option value="jirama">JIRAMA</option>
+                <option value="solaire">Solaire</option>
+                <option value="aucun">Aucune</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fSanitation">Assainissement</label>
+              <select id="fSanitation">
+                <option value="conforme">Conforme</option>
+                <option value="basique">Basique</option>
+                <option value="absent">Absent</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fTax">Fiscalité (IFPB)</label>
+              <select id="fTax">
+                <option value="a_jour">À jour</option>
+                <option value="en_retard">En retard</option>
+                <option value="exonere">Exonéré</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fAlert">Statut d'alerte</label>
+            <select id="fAlert">
+              <option value="normal">Normal</option>
+              <option value="vigilance">Vigilance</option>
+              <option value="alerte">Alerte active</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fNotes">Observations</label>
+            <textarea id="fNotes" maxlength="500"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="saveHouseBtn">
+            Enregistrer la situation
+          </button>
+        </form>
+      </section>
+
+      <section class="section" id="eventSection">
+        <h3 class="section-title">Déclarer un événement temps réel</h3>
+        <form id="eventForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="evType">Type</label>
+              <select id="evType">
+                <option value="visite_terrain">Visite terrain</option>
+                <option value="panne_eau">Panne / coupure eau</option>
+                <option value="panne_electricite">Panne électricité</option>
+                <option value="risque_pente_inondation">Risque pente / pluie</option>
+                <option value="travaux">Travaux en cours</option>
+                <option value="fiscalite">Relance fiscale</option>
+                <option value="resolu">Problème résolu</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="evSeverity">Gravité</label>
+              <select id="evSeverity">
+                <option value="vigilance">Vigilance</option>
+                <option value="alerte">Alerte active</option>
+                <option value="normal">Normal / Résolu</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="evReporter">Agent / Source</label>
+            <input type="text" id="evReporter" value="Agent communal" maxlength="80" required />
+          </div>
+          <div class="field">
+            <label for="evDesc">Description de la situation</label>
+            <textarea id="evDesc" maxlength="400" required placeholder="Décrire l'intervention ou l'incident..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger btn-full">Diffuser l'événement en direct</button>
+        </form>
+
+        <h3 class="section-title mt-section">Historique de la maison</h3>
+        <div class="feed-list" id="houseHistory"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" hidden role="status"></div>
+
+  <script src="./vendor/maplibre-gl.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
