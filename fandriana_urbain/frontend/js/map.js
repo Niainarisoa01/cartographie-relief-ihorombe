@@ -76,6 +76,7 @@
     const fc = await ui.apiJson("/api/houses.geojson?" + params.toString());
     state.visibleHousesGeoJson = fc;
     state.map.getSource("houses").setData(state.visibleHousesGeoJson);
+    if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
   }
 
   function scheduleViewportRefresh() {

@@ -291,6 +291,27 @@
   gap: 10px;
 }
 
+.house-map-label {
+  pointer-events: none;
+  font-size: 0.66rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  opacity: 0.9;
+  box-shadow: var(--shadow-sm);
+}
+
+.house-map-label.named {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  border-color: var(--primary);
+}
+
 @media (max-width: 1024px) {
   .sidebar {
     width: 280px;

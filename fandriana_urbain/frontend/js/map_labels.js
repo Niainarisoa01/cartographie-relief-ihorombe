@@ -30,6 +30,7 @@
   let infraMarkers = [];
   let hydroLabels = [];
   let hydroMarkers = [];
+  let houseMarkers = [];
 
   function loadHydroRoadLabels() {
     if (hydroLabels.length) return;
@@ -137,6 +138,31 @@
         hydroMarkers.push(mk);
         count += 1;
         if (count >= 12) break;
+      }
+    }
+
+    clearMarkers(houseMarkers);
+    const showHouseNames = document.getElementById("toggleHouseLabels")?.checked && z >= 14.5;
+    if (showHouseNames && state.visibleHousesGeoJson && Array.isArray(state.visibleHousesGeoJson.features)) {
+      const named = [];
+      const unnamed = [];
+      for (const feat of state.visibleHousesGeoJson.features) {
+        const p = feat.properties || {};
+        if (p.lon == null || p.lat == null) continue;
+        if (!bounds.contains([p.lon, p.lat])) continue;
+        if (p.name && String(p.name).trim()) named.push(p);
+        else unnamed.push(p);
+      }
+      const list = named.concat(unnamed).slice(0, 45);
+      for (const p of list) {
+        const el = document.createElement("div");
+        const hasName = Boolean(p.name && String(p.name).trim());
+        el.className = hasName ? "house-map-label named" : "house-map-label";
+        el.textContent = hasName ? String(p.name).trim() : p.id;
+        const mk = new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat([p.lon, p.lat])
+          .addTo(map);
+        houseMarkers.push(mk);
       }
     }
   }

@@ -193,6 +193,12 @@
       state.map.setLayoutProperty("projects-pt", "visibility", vis);
     }
   });
+  document.getElementById("toggleHouseLabels").addEventListener("change", (e) => {
+    if (e.target.checked && state.map && state.map.getZoom() < 14.5) {
+      ui.showToast("Zoomez davantage (>= 14.5) pour afficher les noms des bâtiments.");
+    }
+    if (app.mapLabels) app.mapLabels.refreshOverlayLabels();
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (state.createMode) mapCtrl.setCreateMode(false);
