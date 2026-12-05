@@ -170,6 +170,9 @@
         },
         communes: { type: "geojson", data: "./data/communes.geojson" },
         fokontany: { type: "geojson", data: state.fokontanyGeoJson },
+        hazards: { type: "geojson", data: state.hazardsGeoJson },
+        infrastructures: { type: "geojson", data: state.infraGeoJson },
+        projects: { type: "geojson", data: state.projectsGeoJson },
         roads: { type: "geojson", data: "./data/roads.geojson" },
         waterways: { type: "geojson", data: "./data/waterways.geojson" },
         amenities: { type: "geojson", data: "./data/amenities.geojson" },
@@ -190,6 +193,13 @@
           type: "line",
           source: "fokontany",
           paint: { "line-color": "#6D28D9", "line-width": 1.0, "line-dasharray": [2, 2], "line-opacity": 0.55 },
+        },
+        {
+          id: "hazards-fill",
+          type: "fill",
+          source: "hazards",
+          layout: { visibility: "none" },
+          paint: { "fill-color": "#B91C1C", "fill-opacity": 0.24 },
         },
         { id: "waterways-line", type: "line", source: "waterways", paint: { "line-color": "#2563EB", "line-width": 1.7, "line-opacity": 0.72 } },
         { id: "roads-casing", type: "line", source: "roads", paint: { "line-color": "#FFFFFF", "line-width": 3.4, "line-opacity": 0.8 } },
@@ -215,6 +225,20 @@
           filter: ["!=", ["get", "place"], ""],
           paint: { "circle-radius": 4.2, "circle-color": "#18181B", "circle-stroke-width": 1.4, "circle-stroke-color": "#FFFFFF" },
         },
+        {
+          id: "infrastructures-pt",
+          type: "circle",
+          source: "infrastructures",
+          filter: ["==", ["geometry-type"], "Point"],
+          paint: { "circle-radius": 5.5, "circle-color": "#1D4ED8", "circle-stroke-width": 1.6, "circle-stroke-color": "#FFFFFF" },
+        },
+        {
+          id: "projects-pt",
+          type: "circle",
+          source: "projects",
+          layout: { visibility: "none" },
+          paint: { "circle-radius": 6.5, "circle-color": "#B45309", "circle-stroke-width": 1.8, "circle-stroke-color": "#FFFFFF" },
+        },
       ],
     };
   }
@@ -222,13 +246,19 @@
   async function initMapAndData() {
     ui.renderLegend(dom.colorMode.value);
 
-    const [stats, recentEvents, fktGeo] = await Promise.all([
+    const [stats, recentEvents, fktGeo, infGeo, prjGeo, hzGeo] = await Promise.all([
       ui.apiJson("/api/stats"),
       ui.apiJson("/api/events?limit=35"),
       ui.apiJson("/api/fokontany.geojson"),
+      ui.apiJson("/api/infrastructures.geojson"),
+      ui.apiJson("/api/projects.geojson"),
+      ui.apiJson("/api/risks/hazards.geojson"),
     ]);
 
     state.fokontanyGeoJson = fktGeo;
+    state.infraGeoJson = infGeo;
+    state.projectsGeoJson = prjGeo;
+    state.hazardsGeoJson = hzGeo;
     ui.updateStatsUi(stats);
     ui.renderLiveFeed(recentEvents);
 
@@ -297,6 +327,9 @@
       });
     } else if (state.map.getSource("fokontany")) {
       state.map.getSource("fokontany").setData(state.fokontanyGeoJson);
+      if (state.map.getSource("infrastructures")) state.map.getSource("infrastructures").setData(state.infraGeoJson);
+      if (state.map.getSource("projects")) state.map.getSource("projects").setData(state.projectsGeoJson);
+      if (state.map.getSource("hazards")) state.map.getSource("hazards").setData(state.hazardsGeoJson);
     }
 
     renderCommuneMarkers();

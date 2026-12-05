@@ -8,6 +8,9 @@ from typing import Any
 
 from osgeo import ogr, osr
 
+ogr.UseExceptions()
+osr.UseExceptions()
+
 from db_pool import get_cursor, write_audit
 from houses_repo import list_houses
 from security import AuthUser

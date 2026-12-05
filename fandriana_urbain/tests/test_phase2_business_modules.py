@@ -1,0 +1,224 @@
+"""Tests d'intégration Phase 2 : Infrastructures, Économie/Fiscalité, Projets PCD/PRD, Risques BNGRC."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import psycopg2
+import pytest
+from fastapi.testclient import TestClient
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_DIR / "backend"))
+
+
+def _load_env() -> None:
+    env_file = PROJECT_DIR / ".env.local"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_env()
+import app as fandriana_app  # noqa: E402
+import pg_database as db  # noqa: E402
+from security import hash_password  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client() -> TestClient:
+    with TestClient(fandriana_app.app) as c:
+        yield c
+
+
+@pytest.fixture(scope="module")
+def p2_accounts() -> dict[str, tuple[str, str]]:
+    dsn = db.get_dsn()
+    created_users = []
+    creds: dict[str, tuple[str, str]] = {}
+
+    with psycopg2.connect(dsn) as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM districts WHERE name = 'Fandriana' LIMIT 1")
+            did = cur.fetchone()[0]
+            cur.execute("SELECT id FROM communes WHERE district_id = %s AND name = 'Fandriana' LIMIT 1", (did,))
+            fdr_cid = cur.fetchone()[0]
+            cur.execute("SELECT id FROM communes WHERE district_id = %s AND name = 'Milamaina' LIMIT 1", (did,))
+            mil_cid = cur.fetchone()[0]
+
+            specs = [
+                ("pytest_p2_chef", "Chef P2", "chef_district", did, None, None),
+                ("pytest_p2_maire", "Maire P2", "maire", did, fdr_cid, None),
+                ("pytest_p2_agent", "Agent P2", "agent_terrain", did, mil_cid, None),
+                ("pytest_p2_obs", "Obs P2", "observateur", did, None, None),
+            ]
+            for uname, fname, role, d_id, c_id, f_id in specs:
+                pw = f"Pw_{uname}_2026!"
+                cur.execute(
+                    """
+                    INSERT INTO users (username, full_name, password_hash, role, district_id, commune_id, fokontany_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash
+                    RETURNING id
+                    """,
+                    (uname, fname, hash_password(pw), role, d_id, c_id, f_id),
+                )
+                created_users.append(cur.fetchone()[0])
+                creds[role] = (uname, pw)
+        conn.commit()
+
+    yield creds
+
+    with psycopg2.connect(dsn) as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM infrastructures WHERE name LIKE 'PYTEST_%'")
+            cur.execute("DELETE FROM economic_activities WHERE business_name LIKE 'PYTEST_%'")
+            cur.execute("DELETE FROM fiscal_rolls WHERE receipt_ref = 'PYTEST_REC_01'")
+            cur.execute("DELETE FROM development_projects WHERE title LIKE 'PYTEST_%'")
+            cur.execute("DELETE FROM hazard_zones WHERE name LIKE 'PYTEST_%'")
+            cur.execute("DELETE FROM houses WHERE notes = 'PYTEST_PHASE2_TMP'")
+            cur.execute("DELETE FROM users WHERE id = ANY(%s)", (created_users,))
+        conn.commit()
+
+
+def _login(client: TestClient, username: str, password: str) -> str:
+    r = client.post("/api/auth/login", json={"username": username, "password": password})
+    assert r.status_code == 200, r.text
+    return r.json()["user"]["csrf_token"]
+
+
+def test_infrastructures_and_spatial_accessibility(client: TestClient, p2_accounts: dict) -> None:
+    u_chef, pw_chef = p2_accounts["chef_district"]
+    csrf = _login(client, u_chef, pw_chef)
+
+    r_cr = client.post(
+        "/api/infrastructures",
+        json={"infra_type": "point_eau", "name": "PYTEST_BF Centre", "lon": 47.383, "lat": -20.233},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert r_cr.status_code == 201
+    assert r_cr.json()["commune_name"] == "Fandriana"
+
+    acc = client.get("/api/accessibility?commune=Fandriana&limit=20").json()
+    assert acc["by_type"]["point_eau"] >= 1
+    assert len(acc["fokontany_accessibility"]) >= 1
+    assert any(row["pct_water_500m"] > 0 for row in acc["fokontany_accessibility"])
+
+
+def test_economy_and_restricted_fiscal_rbac(client: TestClient, p2_accounts: dict) -> None:
+    u_chef, pw_chef = p2_accounts["chef_district"]
+    csrf_chef = _login(client, u_chef, pw_chef)
+
+    r_act = client.post(
+        "/api/economy/activities",
+        json={
+            "activity_type": "commerce",
+            "business_name": "PYTEST_Épicerie Soa",
+            "operator_name": "Rabe Solo",
+            "phone": "0342222222",
+            "patent_ref": "PAT-2026-99",
+            "lon": 47.3831,
+            "lat": -20.2331,
+            "is_formal": True,
+        },
+        headers={"X-CSRF-Token": csrf_chef},
+    )
+    assert r_act.status_code == 201
+
+    h_fdr = client.post(
+        "/api/houses",
+        json={"lon": 47.3831, "lat": -20.2331, "commune": "Fandriana", "notes": "PYTEST_PHASE2_TMP"},
+        headers={"X-CSRF-Token": csrf_chef},
+    ).json()["id"]
+
+    # Maire de Fandriana : accès autorisé sur maison Fandriana, refusé sur Milamaina (FDR-00001)
+    u_maire, pw_maire = p2_accounts["maire"]
+    csrf_maire = _login(client, u_maire, pw_maire)
+    r_fis = client.post(
+        "/api/fiscal/rolls",
+        json={
+            "house_id": h_fdr,
+            "tax_year": 2026,
+            "tax_type": "IFPB",
+            "assessed_amount_ar": 45000,
+            "paid_amount_ar": 45000,
+            "recovery_status": "paye",
+            "receipt_ref": "PYTEST_REC_01",
+        },
+        headers={"X-CSRF-Token": csrf_maire},
+    )
+    assert r_fis.status_code == 201
+    assert client.post(
+        "/api/fiscal/rolls",
+        json={"house_id": "FDR-00001", "tax_year": 2026, "tax_type": "IFPB", "assessed_amount_ar": 20000},
+        headers={"X-CSRF-Token": csrf_maire},
+    ).status_code == 403
+
+    # Agent terrain et Observateur : strictement 403 sur les rôles fiscaux + PII masquée économie pour observateur
+    u_ag, pw_ag = p2_accounts["agent_terrain"]
+    _login(client, u_ag, pw_ag)
+    assert client.get("/api/fiscal/rolls").status_code == 403
+
+    u_obs, pw_obs = p2_accounts["observateur"]
+    _login(client, u_obs, pw_obs)
+    assert client.get("/api/fiscal/rolls").status_code == 403
+    acts_obs = client.get("/api/economy/activities").json()
+    p_act = next(a for a in acts_obs if a["business_name"] == "PYTEST_Épicerie Soa")
+    assert p_act["operator_name"] == "*** (protégé)"
+    assert p_act["phone"] == "***"
+
+
+def test_projects_arbitrage_and_resilience_bngrc(client: TestClient, p2_accounts: dict) -> None:
+    u_chef, pw_chef = p2_accounts["chef_district"]
+    csrf = _login(client, u_chef, pw_chef)
+
+    r_prj = client.post(
+        "/api/projects",
+        json={
+            "plan_level": "PCD",
+            "sector": "eau",
+            "title": "PYTEST_Adduction Lavaka",
+            "donor": "FID",
+            "budget_ar": 120000000,
+            "lon": 47.384,
+            "lat": -20.234,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert r_prj.status_code == 201
+    pid = r_prj.json()["id"]
+
+    r_ms = client.post(
+        f"/api/projects/{pid}/milestones",
+        json={"title": "Étude hydrogéologique", "status": "valide", "progress_pct": 100},
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert r_ms.status_code == 201
+
+    arb = client.get("/api/projects/arbitrage?limit=10").json()
+    assert len(arb) == 10 and arb[0]["priority_score"] >= arb[-1]["priority_score"]
+
+    # Risques naturels BNGRC : vérifier croisement pente >= 16° (13 070) + ajout zone lavaka
+    r_hz = client.post(
+        "/api/risks/hazards",
+        json={
+            "hazard_type": "lavaka_erosion",
+            "severity": "critique",
+            "name": "PYTEST_Lavaka Nord",
+            "lon": 47.385,
+            "lat": -20.235,
+            "radius_m": 150.0,
+        },
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert r_hz.status_code == 201
+
+    cont = client.get("/api/risks/contingency").json()
+    assert cont["totals"]["slope_16plus"] >= 13070
+    assert cont["totals"]["slope_25plus"] >= 760
+    assert len(cont["by_commune"]) == 13

@@ -406,3 +406,25 @@
   padding: 2px 10px;
   font-size: 0.76rem;
 }
+
+.module-pane[hidden] { display: none; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  margin-top: 8px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.data-table th {
+  font-weight: 700;
+  color: var(--text-2);
+  background: var(--surface-alt);
+}

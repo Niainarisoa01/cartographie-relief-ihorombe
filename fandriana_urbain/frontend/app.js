@@ -154,6 +154,20 @@
       state.map.setLayoutProperty("fokontany-line", "visibility", e.target.checked ? "visible" : "none");
     }
   });
+  document.getElementById("toggleInfraLayer").addEventListener("change", (e) => {
+    if (state.map && state.map.getLayer("infrastructures-pt")) {
+      state.map.setLayoutProperty("infrastructures-pt", "visibility", e.target.checked ? "visible" : "none");
+    }
+  });
+  document.getElementById("toggleHazardLayer").addEventListener("change", (e) => {
+    const vis = e.target.checked ? "visible" : "none";
+    if (state.map && state.map.getLayer("hazards-fill")) {
+      state.map.setLayoutProperty("hazards-fill", "visibility", vis);
+    }
+    if (state.map && state.map.getLayer("projects-pt")) {
+      state.map.setLayoutProperty("projects-pt", "visibility", vis);
+    }
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (state.createMode) mapCtrl.setCreateMode(false);
@@ -241,5 +255,7 @@
 
   if (app.households) app.households.bindEvents();
   if (app.fokontany) app.fokontany.bindEvents();
+  if (app.phase2Infra) app.phase2Infra.bindEvents();
+  if (app.phase2Gov) app.phase2Gov.bindEvents();
   boot();
 })();

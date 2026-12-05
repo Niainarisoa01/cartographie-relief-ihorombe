@@ -118,6 +118,14 @@
           <input type="checkbox" id="toggleFktLayer" checked />
           <span>Limites officielles Fokontany</span>
         </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleInfraLayer" checked />
+          <span>Infrastructures &amp; Services publics</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleHazardLayer" />
+          <span>Zones aléas BNGRC &amp; Projets PCD</span>
+        </label>
         <div class="btn-row">
           <button type="button" class="btn btn-full" id="openFokontanyBtn">Fiches Fokontany</button>
           <button type="button" class="btn btn-primary btn-full" id="addHouseModeBtn">
@@ -127,6 +135,16 @@
             </svg>
             Ajouter une maison sur carte
           </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Modules Métiers District (Phase 2)</h2>
+        <div class="kpi-grid">
+          <button type="button" class="btn btn-sm" id="openInfraBtn">Infrastructures</button>
+          <button type="button" class="btn btn-sm" id="openEconFiscalBtn">Économie / IFPB</button>
+          <button type="button" class="btn btn-sm" id="openProjectsBtn">Projets PCD/PRD</button>
+          <button type="button" class="btn btn-sm" id="openRisksBtn">Risques BNGRC</button>
         </div>
       </section>
 
@@ -499,6 +517,105 @@
     </div>
   </div>
 
+  <div class="auth-overlay" id="moduleOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="moduleTitle">
+    <div class="audit-card">
+      <div class="panel-header audit-header">
+        <div>
+          <p class="eyebrow" id="moduleEyebrow">Module District</p>
+          <h2 class="app-title" id="moduleTitle">--</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModuleBtn" aria-label="Fermer le module">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="audit-scroll">
+        <div class="module-pane" data-module="infra" hidden>
+          <div class="kpi-grid" id="infraTypeKpis"></div>
+          <h3 class="section-title mt-section">Accessibilité spatiale par Fokontany</h3>
+          <table class="data-table" id="accTable"></table>
+          <form id="infraForm" class="mt-section">
+            <h4 class="section-title">Ajouter un équipement (centre carte par défaut)</h4>
+            <div class="form-grid">
+              <div class="field"><label for="infType">Type</label><select id="infType"><option value="epp">EPP</option><option value="ceg">CEG</option><option value="lycee">Lycée</option><option value="csb">CSB</option><option value="chrd">CHRD</option><option value="point_eau">Point d'eau</option><option value="marche">Marché</option><option value="batiment_public">Bâtiment public</option><option value="piste_rurale">Piste rurale</option><option value="ouvrage_hydroagricole">Ouvrage hydroagricole</option></select></div>
+              <div class="field"><label for="infName">Nom</label><input type="text" id="infName" maxlength="180" required /></div>
+              <div class="field"><label for="infStatus">État</label><select id="infStatus"><option value="operationnel">Opérationnel</option><option value="degrade">Dégradé</option><option value="en_panne">En panne</option><option value="saisonnier_praticable">Saisonnier praticable</option><option value="saisonnier_coupe">Coupé</option></select></div>
+              <div class="field"><label for="infSeason">Saisonnalité</label><select id="infSeason"><option value="toute_saison">Toute saison</option><option value="saison_seche_uniquement">Saison sèche</option><option value="coupe">Coupé</option></select></div>
+              <div class="field"><label for="infLon">Lon (opt.)</label><input type="number" step="0.00001" id="infLon" /></div>
+              <div class="field"><label for="infLat">Lat (opt.)</label><input type="number" step="0.00001" id="infLat" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Enregistrer infrastructure</button>
+          </form>
+        </div>
+
+        <div class="module-pane" data-module="economy" hidden>
+          <h3 class="section-title">Activités économiques locales</h3>
+          <div id="econList"></div>
+          <form id="activityForm" class="mt-section">
+            <div class="form-grid">
+              <div class="field"><label for="actType">Secteur</label><select id="actType"><option value="commerce">Commerce</option><option value="artisanat">Artisanat</option><option value="marche">Marché</option><option value="service">Service</option><option value="collecte_agricole">Collecte agricole</option><option value="transport">Transport</option></select></div>
+              <div class="field"><label for="actName">Enseigne / Activité</label><input type="text" id="actName" maxlength="180" required /></div>
+              <div class="field"><label for="actOperator">Exploitant</label><input type="text" id="actOperator" maxlength="160" /></div>
+              <div class="field"><label for="actEmp">Emplois</label><input type="number" id="actEmp" value="1" min="0" max="500" /></div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="actFormal" /><span>Activité formelle (patente/NIF)</span></label>
+            <button type="submit" class="btn btn-primary btn-sm">Ajouter activité</button>
+          </form>
+          <p class="error-box mt-section" id="fiscalRestrictedMsg" hidden>Suivi fiscal IFPB/IFT strictement restreint aux profils Mairie / District.</p>
+          <div id="fiscalBox" class="mt-section" hidden>
+            <h3 class="section-title">Rôles fiscaux communaux (IFPB / IFT)</h3>
+            <p class="hh-sub" id="fiscalSummary">--</p>
+            <table class="data-table" id="fiscalTable"></table>
+            <form id="fiscalForm" class="mt-section">
+              <div class="form-grid">
+                <div class="field"><label for="fisHouseId">ID Maison</label><input type="text" id="fisHouseId" placeholder="FDR-00001" required /></div>
+                <div class="field"><label for="fisYear">Année</label><input type="number" id="fisYear" value="2026" min="2020" max="2100" /></div>
+                <div class="field"><label for="fisType">Taxe</label><select id="fisType"><option value="IFPB">IFPB</option><option value="IFT">IFT</option></select></div>
+                <div class="field"><label for="fisStatus">Statut</label><select id="fisStatus"><option value="paye">Payé</option><option value="partiel">Partiel</option><option value="en_retard">En retard</option><option value="exonere">Exonéré</option></select></div>
+                <div class="field"><label for="fisAssessed">Montant émis (Ar)</label><input type="number" id="fisAssessed" value="25000" min="0" /></div>
+                <div class="field"><label for="fisPaid">Montant payé (Ar)</label><input type="number" id="fisPaid" value="0" min="0" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Enregistrer rôle fiscal</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="module-pane" data-module="projects" hidden>
+          <h3 class="section-title">Portefeuille Projets PCD / PRD</h3>
+          <div id="projectList"></div>
+          <h3 class="section-title mt-section">Arbitrage zones déficitaires (priorité budgétaire)</h3>
+          <table class="data-table" id="arbitrageTable"></table>
+          <form id="projectForm" class="mt-section">
+            <h4 class="section-title">Nouveau projet d'investissement</h4>
+            <div class="form-grid">
+              <div class="field"><label for="prjPlan">Niveau</label><select id="prjPlan"><option value="PCD">PCD</option><option value="PRD">PRD</option><option value="PIC">PIC</option></select></div>
+              <div class="field"><label for="prjSector">Secteur</label><select id="prjSector"><option value="eau">Eau</option><option value="sante">Santé</option><option value="education">Éducation</option><option value="routes">Routes</option><option value="agriculture">Agriculture</option><option value="energie">Énergie</option></select></div>
+              <div class="field"><label for="prjTitle">Intitulé</label><input type="text" id="prjTitle" maxlength="200" required /></div>
+              <div class="field"><label for="prjDonor">Bailleur</label><input type="text" id="prjDonor" maxlength="120" /></div>
+              <div class="field"><label for="prjBudget">Budget (Ar)</label><input type="number" id="prjBudget" value="50000000" min="0" /></div>
+              <div class="field"><label for="prjProgress">Avancement (%)</label><input type="number" id="prjProgress" value="0" min="0" max="100" /></div>
+            </div>
+            <input type="hidden" id="prjStatus" value="planifie" />
+            <button type="submit" class="btn btn-primary btn-sm">Enregistrer projet</button>
+          </form>
+        </div>
+
+        <div class="module-pane" data-module="risks" hidden>
+          <div class="kpi-grid">
+            <div class="kpi-card"><span class="kpi-label">Bâtis pente &gt;= 16°</span><span class="kpi-value kpi-warn" id="riskSlope16">--</span></div>
+            <div class="kpi-card"><span class="kpi-label">Critiques &gt;= 25°</span><span class="kpi-value kpi-danger" id="riskSlope25">--</span></div>
+            <div class="kpi-card"><span class="kpi-label">Bas-fonds inondables</span><span class="kpi-value kpi-danger" id="riskFlood">--</span></div>
+            <div class="kpi-card"><span class="kpi-label">Habitants exposés</span><span class="kpi-value" id="riskPop">--</span></div>
+          </div>
+          <h3 class="section-title mt-section">Synthèse plan de contingence communal (BNGRC)</h3>
+          <table class="data-table" id="riskTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden role="status"></div>
 
   <script src="./vendor/maplibre-gl.js"></script>
@@ -507,6 +624,8 @@
   <script src="./js/map.js"></script>
   <script src="./js/households.js"></script>
   <script src="./js/fokontany.js"></script>
+  <script src="./js/phase2_infra.js"></script>
+  <script src="./js/phase2_gov.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

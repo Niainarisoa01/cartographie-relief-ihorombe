@@ -13,6 +13,7 @@ import pg_database as db
 from routes_auth import router as auth_router
 from routes_houses import router as houses_router
 from routes_phase1 import router as phase1_router
+from routes_phase2 import router as phase2_router
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_DIR / "frontend"
@@ -64,4 +65,5 @@ def health() -> dict[str, str]:
 app.include_router(auth_router)
 app.include_router(houses_router)
 app.include_router(phase1_router)
+app.include_router(phase2_router)
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
