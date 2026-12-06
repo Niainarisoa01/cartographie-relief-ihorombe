@@ -48,7 +48,7 @@
     updateMarkerVisibility();
 
     const z = state.map.getZoom();
-    const q = dom.searchInput.value.trim();
+    const q = state.activeHouseSearch || "";
 
     if (z < HOUSE_DETAIL_MIN_ZOOM && !q) {
       state.visibleHousesGeoJson = { type: "FeatureCollection", features: [] };
@@ -171,6 +171,7 @@
     ]);
 
     state.fokontanyGeoJson = fktGeo;
+    state.fokontanyPtsGeoJson = app.charts ? app.charts.buildFokontanyPoints(fktGeo) : { type: "FeatureCollection", features: [] };
     state.infraGeoJson = infGeo;
     state.projectsGeoJson = prjGeo;
     state.hazardsGeoJson = hzGeo;
@@ -267,6 +268,7 @@
       });
     } else if (state.map.getSource("fokontany")) {
       state.map.getSource("fokontany").setData(state.fokontanyGeoJson);
+      if (state.map.getSource("fokontany-pts")) state.map.getSource("fokontany-pts").setData(state.fokontanyPtsGeoJson);
       if (state.map.getSource("infrastructures")) state.map.getSource("infrastructures").setData(state.infraGeoJson);
       if (state.map.getSource("projects")) state.map.getSource("projects").setData(state.projectsGeoJson);
       if (state.map.getSource("hazards")) state.map.getSource("hazards").setData(state.hazardsGeoJson);

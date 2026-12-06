@@ -77,6 +77,22 @@ def api_accessibility(
     return db.get_fokontany_accessibility(user, commune=commune, limit=limit)
 
 
+@router.get("/accessibility/zones.geojson")
+def api_accessibility_zones(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> JSONResponse:
+    return JSONResponse(content=db.get_accessibility_buffers_geojson(user, commune=commune))
+
+
+@router.get("/analytics/charts")
+def api_charts_analytics(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> dict[str, Any]:
+    return db.get_charts_analytics(user, commune=commune)
+
+
 # ---------------------------------------------------------------------------
 # 2. Économie locale & Fiscalité communale (IFPB/IFT restreinte)
 # ---------------------------------------------------------------------------
@@ -232,3 +248,27 @@ def api_contingency_summary(
     user: AuthUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     return db.get_resilience_contingency_summary(user, commune=commune)
+
+
+# ---------------------------------------------------------------------------
+# 5. Recherche territoriale unifiée (Communes, Fokontany, Infras, Projets, Bâtis)
+# ---------------------------------------------------------------------------
+
+@router.get("/search")
+def api_territorial_search(
+    q: str = Query(default="", max_length=120),
+    kind: str | None = Query(default=None, max_length=24),
+    commune: str | None = Query(default=None, max_length=80),
+    limit: int = Query(default=20, ge=1, le=50),
+    user: AuthUser = Depends(get_current_user),
+) -> dict[str, Any]:
+    return db.search_territorial(user, query=q, kind=kind, commune=commune, limit=limit)
+
+
+@router.get("/search/boundary.geojson")
+def api_search_boundary_geojson(
+    kind: str = Query(..., pattern="^(fokontany|commune)$"),
+    id: int = Query(..., ge=1),
+    user: AuthUser = Depends(get_current_user),
+) -> JSONResponse:
+    return JSONResponse(content=db.get_admin_boundary_geojson(user, kind=kind, entity_id=id))

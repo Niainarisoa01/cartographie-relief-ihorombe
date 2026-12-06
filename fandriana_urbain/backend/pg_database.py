@@ -1,5 +1,6 @@
 """Façade compatibilité pour l'accès PostgreSQL + PostGIS."""
 
+from analytics_repo import get_accessibility_buffers_geojson, get_charts_analytics
 from attachments_repo import delete_attachment, get_attachment_file, list_attachments, save_attachment
 from auth_repo import (
     authenticate_user,
@@ -41,6 +42,7 @@ from infra_repo import (
     update_infrastructure,
 )
 from lifecycle_repo import correct_house_geometry, merge_house_duplicates
+from search_repo import get_admin_boundary_geojson, search_territorial
 from projects_risks_repo import (
     add_milestone,
     create_hazard_zone,
@@ -71,7 +73,10 @@ __all__ = [
     "export_houses_geojson",
     "export_houses_geopackage",
     "export_infrastructures_geojson",
+    "get_accessibility_buffers_geojson",
+    "get_admin_boundary_geojson",
     "get_attachment_file",
+    "get_charts_analytics",
     "get_cursor",
     "get_deficit_investment_arbitrage",
     "get_dsn",
@@ -97,6 +102,7 @@ __all__ = [
     "merge_house_duplicates",
     "revoke_session",
     "save_attachment",
+    "search_territorial",
     "update_fokontany",
     "update_house",
     "update_household",

@@ -240,3 +240,94 @@ def test_offline_satellite_mbtiles_endpoint(client: TestClient, p2_accounts: dic
     r_oz = client.get("/api/tiles/sat/18/165568/146120.jpg")
     assert r_oz.status_code == 200
     assert r_oz.content[:2] == b"\xff\xd8"
+
+
+def test_accessibility_zones_and_analytics_charts(client):
+    r_acc = client.get("/api/accessibility/zones.geojson")
+    assert r_acc.status_code == 200
+    acc_geo = r_acc.json()
+    assert acc_geo["type"] == "FeatureCollection"
+    zone_types = {f["properties"]["zone_type"] for f in acc_geo["features"]}
+    assert "health_5km" in zone_types
+    assert "water_500m" in zone_types
+    for feat in acc_geo["features"]:
+        assert feat["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+    r_charts = client.get("/api/analytics/charts")
+    assert r_charts.status_code == 200
+    payload = r_charts.json()
+    assert payload["total_houses"] >= 97359
+    assert sum(b["count"] for b in payload["slope_histogram"]) == payload["total_houses"]
+    assert len(payload["usage_breakdown"]) >= 1
+    assert len(payload["territorial_bars"]) >= 1
+    assert len(payload["radar_scores"]) == 6
+
+    r_com = client.get("/api/analytics/charts?commune=Fandriana")
+    assert r_com.status_code == 200
+    assert r_com.json()["scope"] == "Fandriana"
+    assert 0 < r_com.json()["total_houses"] < payload["total_houses"]
+
+
+def test_territorial_search_fokontany_commune_and_rbac(client, p2_accounts):
+    # Connexion Chef District : accès complet district Fandriana
+    u_chef, p_chef = p2_accounts["chef_district"]
+    r_login = client.post("/api/auth/login", json={"username": u_chef, "password": p_chef})
+    assert r_login.status_code == 200
+
+    # Recherche Fokontany avec centre + bbox de cadrage
+    r_fkt = client.get("/api/search?q=Fandriana&kind=fokontany")
+    assert r_fkt.status_code == 200
+    items = r_fkt.json()["results"]
+    assert len(items) >= 1
+    first = items[0]
+    assert first["kind"] == "fokontany"
+    assert first["commune"]
+    assert first["lon"] is not None and first["lat"] is not None
+    assert isinstance(first["bbox"], list) and len(first["bbox"]) == 4
+
+    # Recherche multi-entités globale (communes, fokontany, infrastructures, bâtiments)
+    r_all = client.get("/api/search?q=Fandriana&limit=25")
+    assert r_all.status_code == 200
+    all_items = r_all.json()["results"]
+    kinds = {it["kind"] for it in all_items}
+    assert "commune" in kinds
+    assert "fokontany" in kinds
+
+    # Tracé de la limite administrative d'un Fokontany puis d'une Commune
+    r_bfkt = client.get(f"/api/search/boundary.geojson?kind=fokontany&id={first['id']}")
+    assert r_bfkt.status_code == 200
+    bfkt_geo = r_bfkt.json()
+    assert len(bfkt_geo["features"]) == 1
+    assert bfkt_geo["features"][0]["properties"]["kind"] == "fokontany"
+    assert bfkt_geo["features"][0]["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+    com_item = next(it for it in all_items if it["kind"] == "commune")
+    r_bcom = client.get(f"/api/search/boundary.geojson?kind=commune&id={com_item['id']}")
+    assert r_bcom.status_code == 200
+    bcom_geo = r_bcom.json()
+    assert len(bcom_geo["features"]) == 1
+    assert bcom_geo["features"][0]["properties"]["kind"] == "commune"
+    assert bcom_geo["features"][0]["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+    # Trouver l'ID d'un Fokontany de Milamaina pour tester l'isolation sur boundary.geojson
+    mil_fkt = client.get("/api/search?q=Milamaina&kind=fokontany").json()["results"]
+    mil_fkt_id = mil_fkt[0]["id"] if mil_fkt else None
+
+    # Recherche bâtiment exacte par ID FDR-
+    r_house = client.get("/api/search?q=FDR-00001&kind=house")
+    assert r_house.status_code == 200
+    assert any(it["kind"] == "house" and it["id"] == "FDR-00001" for it in r_house.json()["results"])
+
+    # Isolation RBAC : le maire de Fandriana ne voit pas la commune de Milamaina ni sa limite
+    u_maire, p_maire = p2_accounts["maire"]
+    assert client.post("/api/auth/login", json={"username": u_maire, "password": p_maire}).status_code == 200
+    r_iso = client.get("/api/search?q=Milamaina")
+    assert r_iso.status_code == 200
+    assert all(it["commune"] != "Milamaina" for it in r_iso.json()["results"])
+    if mil_fkt_id:
+        r_biso = client.get(f"/api/search/boundary.geojson?kind=fokontany&id={mil_fkt_id}")
+        assert r_biso.status_code == 200
+        assert r_biso.json()["features"] == []
+
+    # Requête vide -> liste vide propre
+    assert client.get("/api/search?q=").json()["results"] == []

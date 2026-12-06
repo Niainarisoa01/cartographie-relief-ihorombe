@@ -164,6 +164,29 @@
     if (map.getLayer("projects-pt")) map.setLayoutProperty("projects-pt", "visibility", showHazards ? "visible" : "none");
   }
 
+  async function setAccessZonesVisible(enabled) {
+    const map = state.map;
+    if (!map) return;
+    if (enabled && !state.accessZonesGeoJson) {
+      const geo = await ui.apiJson("/api/accessibility/zones.geojson");
+      state.accessZonesGeoJson = geo;
+      const src = map.getSource("access-zones");
+      if (src) src.setData(geo);
+    }
+    const vis = enabled ? "visible" : "none";
+    if (map.getLayer("access-health-fill")) map.setLayoutProperty("access-health-fill", "visibility", vis);
+    if (map.getLayer("access-water-fill")) map.setLayoutProperty("access-water-fill", "visibility", vis);
+  }
+
+  function setSpatialGraphicMode(mode) {
+    const map = state.map;
+    if (!map) return;
+    const isHeat = mode === "heatmap";
+    const isProp = mode === "proportional";
+    if (map.getLayer("fokontany-heatmap")) map.setLayoutProperty("fokontany-heatmap", "visibility", isHeat ? "visible" : "none");
+    if (map.getLayer("fokontany-prop")) map.setLayoutProperty("fokontany-prop", "visibility", isProp ? "visible" : "none");
+  }
+
   function handleMapClick(e) {
     if (measureMode) {
       measurePoints.push([e.lngLat.lng, e.lngLat.lat]);
@@ -200,6 +223,12 @@
       renderMeasureSource();
     });
     document.getElementById("basemapSelect").addEventListener("change", (e) => applyBasemapMode(e.target.value));
+    document.getElementById("toggleAccessZones").addEventListener("change", (e) => {
+      setAccessZonesVisible(e.target.checked).catch((err) => ui.showToast(err.message));
+    });
+    document.getElementById("spatialGraphicSelect").addEventListener("change", (e) => {
+      setSpatialGraphicMode(e.target.value);
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && measureMode) setMeasureMode(false);
     });

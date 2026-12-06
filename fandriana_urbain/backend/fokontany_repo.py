@@ -174,6 +174,8 @@ def export_fokontany_geojson(user: AuthUser, commune: str | None = None) -> dict
         cur.execute(
             f"""
             SELECT f.id, f.name, f.pcode, f.is_official, f.source, c.name AS commune_name,
+                   ST_X(ST_PointOnSurface(f.geom)) AS center_lon,
+                   ST_Y(ST_PointOnSurface(f.geom)) AS center_lat,
                    COALESCE(hs.houses_count, 0) AS houses_count,
                    COALESCE(hs.verified_count, 0) AS verified_count,
                    COALESCE(hs.alerts_count, 0) AS alerts_count,
@@ -213,6 +215,8 @@ def export_fokontany_geojson(user: AuthUser, commune: str | None = None) -> dict
                         "commune": r["commune_name"],
                         "is_official": r["is_official"],
                         "source": r["source"],
+                        "center_lon": float(r["center_lon"]) if r["center_lon"] is not None else None,
+                        "center_lat": float(r["center_lat"]) if r["center_lat"] is not None else None,
                         "houses_count": hc,
                         "verified_count": vc,
                         "alerts_count": int(r["alerts_count"] or 0),

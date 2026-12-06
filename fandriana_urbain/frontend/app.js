@@ -134,6 +134,7 @@
         state.map.flyTo({ center: [cStat.center_lon, cStat.center_lat], zoom: 14.3, duration: 850 });
       }
     } else if (state.map) {
+      if (app.search) app.search.clearAdminBoundary();
       state.map.flyTo({ center: DISTRICT_CENTER, zoom: DISTRICT_ZOOM, duration: 850 });
     }
     mapCtrl.refreshViewportHouses().catch(() => {});
@@ -141,24 +142,6 @@
 
   dom.filterFokontany.addEventListener("change", () => mapCtrl.refreshViewportHouses().catch(() => {}));
   dom.filterAlert.addEventListener("change", () => mapCtrl.refreshViewportHouses().catch(() => {}));
-
-  dom.searchInput.addEventListener("input", () => {
-    clearTimeout(state.searchTimer);
-    state.searchTimer = setTimeout(async () => {
-      const val = dom.searchInput.value.trim();
-      if (/^FDR-\d{4,}$/i.test(val)) {
-        ui.openHouseById(val.toUpperCase(), true).catch(() => {});
-        return;
-      }
-      if (val.length >= 2) {
-        const matches = await ui.apiJson("/api/houses?search=" + encodeURIComponent(val) + "&limit=5");
-        if (matches.length && state.map) {
-          state.map.flyTo({ center: [matches[0].lon, matches[0].lat], zoom: 15.5, duration: 750 });
-        }
-      }
-      mapCtrl.refreshViewportHouses().catch(() => {});
-    }, 280);
-  });
 
   dom.addHouseModeBtn.addEventListener("click", () => mapCtrl.setCreateMode(!state.createMode));
   document.getElementById("toggleSidebarBtn").addEventListener("click", (e) => {
@@ -289,5 +272,7 @@
   if (app.phase2Infra) app.phase2Infra.bindEvents();
   if (app.phase2Gov) app.phase2Gov.bindEvents();
   if (app.mapTools) app.mapTools.bindEvents();
+  if (app.charts) app.charts.bindEvents();
+  if (app.search) app.search.bindEvents();
   boot();
 })();

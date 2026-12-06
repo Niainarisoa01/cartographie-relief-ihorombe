@@ -50,6 +50,9 @@
         zoomBtn.addEventListener("click", () => {
           document.getElementById("fokontanyOverlay").hidden = true;
           dom.filterCommune.value = fkt.commune_name;
+          if (app.search) {
+            app.search.highlightAdminBoundary("fokontany", fkt.id).catch(() => {});
+          }
           if (state.map) {
             state.map.flyTo({ center: [fkt.center_lon, fkt.center_lat], zoom: 14.5, duration: 800 });
           }

@@ -103,8 +103,28 @@
       <section class="section">
         <h2 class="section-title">Recherche &amp; Filtres (13 communes)</h2>
         <div class="field">
-          <label for="searchInput">ID maison, nom ou rue</label>
-          <input type="search" id="searchInput" placeholder="Ex: FDR-00012, Tsarazaza..." />
+          <label for="searchKindSelect">Catégorie de recherche</label>
+          <select id="searchKindSelect">
+            <option value="">Tous (Fokontany, Communes, Équip., Bâtis)</option>
+            <option value="fokontany">Fokontany uniquement</option>
+            <option value="commune">Communes uniquement</option>
+            <option value="infrastructure">Infrastructures &amp; Services</option>
+            <option value="project">Projets PCD / PRD</option>
+            <option value="house">Bâtiments / Maisons (ID, adresse)</option>
+          </select>
+        </div>
+        <div class="field search-box-wrap" id="searchBoxWrap">
+          <label for="searchInput">Rechercher un Fokontany, commune, lieu ou ID</label>
+          <div class="search-input-row">
+            <input type="search" id="searchInput" autocomplete="off" placeholder="Ex: Tsarazaza, CSB, FDR-00012..." />
+            <button type="button" class="icon-btn search-clear-btn" id="searchClearBtn" hidden aria-label="Effacer la recherche">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="search-results" id="searchResults" hidden role="listbox" aria-label="Résultats de recherche"></div>
         </div>
         <div class="field">
           <label for="filterCommune">Commune (District Fandriana)</label>
@@ -145,6 +165,18 @@
           <input type="checkbox" id="toggleHouseLabels" />
           <span>Afficher les noms des bâtiments</span>
         </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleAccessZones" />
+          <span>Tampons d'accessibilité (500 m eau / 5 km CSB)</span>
+        </label>
+        <div class="field">
+          <label for="spatialGraphicSelect">Visualisation spatiale avancée</label>
+          <select id="spatialGraphicSelect">
+            <option value="none">Aucune couche graphique</option>
+            <option value="heatmap">Carte de chaleur (densité &amp; pentes)</option>
+            <option value="proportional">Cercles proportionnels (Fokontany)</option>
+          </select>
+        </div>
         <div class="btn-row">
           <button type="button" class="btn btn-full" id="openFokontanyBtn">Fiches Fokontany</button>
           <button type="button" class="btn btn-primary btn-full" id="addHouseModeBtn">
@@ -164,6 +196,7 @@
           <button type="button" class="btn btn-sm" id="openEconFiscalBtn">Économie / IFPB</button>
           <button type="button" class="btn btn-sm" id="openProjectsBtn">Projets PCD/PRD</button>
           <button type="button" class="btn btn-sm" id="openRisksBtn">Risques BNGRC</button>
+          <button type="button" class="btn btn-sm btn-primary" id="openChartsBtn">Graphiques &amp; Analyses</button>
         </div>
       </section>
 
@@ -662,11 +695,53 @@
     </div>
   </div>
 
+  <div class="auth-overlay" id="chartsOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="chartsTitle">
+    <div class="audit-card">
+      <div class="panel-header audit-header">
+        <div>
+          <p class="eyebrow">Analyses &amp; Graphiques SVG</p>
+          <h2 class="app-title" id="chartsTitle">Tableaux graphiques du district</h2>
+          <p class="hint" id="chartsScopeLabel">--</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeChartsBtn" aria-label="Fermer les graphiques">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="audit-scroll">
+        <div class="charts-grid">
+          <section class="chart-card">
+            <h3 class="section-title">Profil territorial (Radar 6 axes)</h3>
+            <div id="radarSvgHost"></div>
+          </section>
+          <section class="chart-card">
+            <h3 class="section-title">Répartition par usage du bâti</h3>
+            <div class="donut-layout">
+              <div id="donutHost"></div>
+              <div class="legend-grid" id="donutLegend"></div>
+            </div>
+          </section>
+          <section class="chart-card">
+            <h3 class="section-title">Histogramme des pentes (risques)</h3>
+            <div id="slopeHistBox"></div>
+          </section>
+          <section class="chart-card chart-card-wide">
+            <h3 class="section-title">Comparatif territorial (Top entités)</h3>
+            <div id="territorialBarsBox"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden role="status"></div>
 
   <script src="./vendor/maplibre-gl.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/ui.js"></script>
+  <script src="./js/charts_analytics.js"></script>
   <script src="./js/map_style.js"></script>
   <script src="./js/map.js"></script>
   <script src="./js/map_labels.js"></script>
@@ -675,6 +750,7 @@
   <script src="./js/fokontany.js"></script>
   <script src="./js/phase2_infra.js"></script>
   <script src="./js/phase2_gov.js"></script>
+  <script src="./js/search.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

@@ -104,6 +104,9 @@
     sseSource: null,
     visibleHousesGeoJson: { type: "FeatureCollection", features: [] },
     fokontanyGeoJson: { type: "FeatureCollection", features: [] },
+    fokontanyPtsGeoJson: { type: "FeatureCollection", features: [] },
+    searchBoundaryGeoJson: { type: "FeatureCollection", features: [] },
+    accessZonesGeoJson: null,
     infraGeoJson: { type: "FeatureCollection", features: [] },
     projectsGeoJson: { type: "FeatureCollection", features: [] },
     hazardsGeoJson: { type: "FeatureCollection", features: [] },
@@ -115,6 +118,7 @@
     pendingCreateCoords: null,
     viewportTimer: null,
     searchTimer: null,
+    activeHouseSearch: "",
   };
 
   const dom = {
