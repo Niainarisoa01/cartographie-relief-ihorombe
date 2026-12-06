@@ -105,7 +105,9 @@ CARTOGRAPHIE/
     │   ├── 02_build_urban_db.py               # Calculs Z/pente 30 m + tuiles locales + SQLite initial
     │   ├── 03_migrate_sqlite_to_postgis.py    # Migration non destructive SQLite -> PostGIS + comptes initiaux Argon2id
     │   ├── 04_import_fokontany.py             # Import officiel BNGRC/FTM/COD-AB + jointure spatiale ST_Contains
-    │   └── 05_seed_phase2_data.py             # Initialisation OSM/hydro/MNT des 4 modules métiers Phase 2
+    │   ├── 05_seed_phase2_data.py             # Initialisation OSM/hydro/MNT des 4 modules métiers Phase 2
+    │   ├── 06_build_dem_tiles_3d.py           # Tuiles MNT 3D Terrarium RGB locales (zooms 10..13)
+    │   └── 07_build_offline_sat.py            # Pack satellite Full-HD MBTiles hors-ligne (24 808 tuiles)
     ├── backend/
     │   ├── app.py                             # Point d'entrée FastAPI (lifespan, CSP stricte, montage routeurs)
     │   ├── security.py                        # Argon2id, cookies HttpOnly, CSRF, RBAC territorial, masquage PII
@@ -128,13 +130,14 @@ CARTOGRAPHIE/
     │   ├── routes_auth.py                     # Routes /api/auth/*, /api/users, /api/audit-logs
     │   ├── routes_houses.py                   # Routes /api/houses*, /api/events, /api/stream, /api/export/*
     │   ├── routes_phase1.py                   # Routes /api/fokontany*, households, attachments, lifecycle
-    │   └── routes_phase2.py                   # Routes /api/infrastructures*, /api/accessibility, /api/economy/*, /api/fiscal/*, /api/projects*, /api/risks/*
+    │   ├── routes_phase2.py                   # Routes /api/infrastructures*, /api/accessibility, /api/economy/*, /api/fiscal/*, /api/projects*, /api/risks/*
+    │   └── routes_tiles.py                    # Serveur tuiles satellite locales MBTiles (/api/tiles/sat/* + overzoom)
     ├── frontend/
     │   ├── index.html                         # Interface WebSIG complète (aucun JS/CSS inline)
     │   ├── theme-init.js                      # Initialisation thème clair/sombre/système
     │   ├── app.js                             # Contrôleur principal WebSIG & écouteurs d'événements
     │   ├── styles/                            # Design System Standard Universel (tokens.css, layout.css, components.css)
-    │   ├── js/                                # Modules frontaux (config.js, ui.js, map.js, households.js, fokontany.js, phase2_infra.js, phase2_gov.js)
+    │   ├── js/                                # Modules frontaux (config.js, ui.js, map_style.js, map.js, map_labels.js, map_tools.js, households.js, fokontany.js, phase2_infra.js, phase2_gov.js)
     │   └── vendor/                            # MapLibre GL JS hébergé localement (100 % offline)
     ├── storage/attachments/                   # Pièces jointes terrain hors racine web (gitignored)
     └── tests/
@@ -306,6 +309,10 @@ docker compose up -d --build
 
 # 5. Initialisation des 4 modules métiers Phase 2 depuis OSM / hydrologie / MNT
 .venv/bin/python fandriana_urbain/pipeline/05_seed_phase2_data.py
+
+# 6. Tuiles MNT 3D Terrarium (100 % local) & pack satellite Full-HD hors-ligne (24 808 tuiles)
+.venv/bin/python fandriana_urbain/pipeline/06_build_dem_tiles_3d.py
+.venv/bin/python fandriana_urbain/pipeline/07_build_offline_sat.py
 ```
 
 ### CLI unifié multi-districts
@@ -360,7 +367,7 @@ cd fandriana_urbain
 ../.venv/bin/pytest -v
 ```
 
-Couverture actuelle (**`13 passed in 12.24s`**, 0 avertissement) :
+Couverture actuelle (**`14 passed in 16.19s`**, 0 avertissement) :
 - **`tests/test_phase0_security_and_postgis.py`** (6 tests) : rejet non authentifié (`401`), Argon2id + révocation session + CSRF (`403`), intégrité des 97 359 bâtiments `non_verifie`, isolation RBAC territoriale & masquage PII, workflow de certification terrain + immutabilité SQL d'`audit_logs`, requêtes spatiales BBOX + export GeoPackage `.gpkg`.
 - **`tests/test_phase1_fokontany_households_workflow.py`** (4 tests) : 302 Fokontany officiels & édition RBAC, gestion multi-ménages (`0..N`) + recalcul automatique `occupants` + masquage PII, rejet magic-bytes/taille et stockage hors racine web des pièces jointes, correction géométrique `archived_from` et fusion de doublons non destructive.
-- **`tests/test_phase2_business_modules.py`** (3 tests) : inventaire infrastructures & calcul PostGIS `ST_DWithin` (`/api/accessibility`), activités économiques & cloisonnement fiscal IFPB/IFT (`403` pour rôles non habilités), projets PCD/PRD + arbitrage déficitaire + synthèse risques BNGRC (`13 070` bâtis >= 16°).
+- **`tests/test_phase2_business_modules.py`** (4 tests) : inventaire infrastructures & calcul PostGIS `ST_DWithin` (`/api/accessibility`), activités économiques & cloisonnement fiscal IFPB/IFT (`403` pour rôles non habilités), projets PCD/PRD + arbitrage déficitaire + synthèse risques BNGRC (`13 070` bâtis >= 16°), lecteur satellite local MBTiles + overzoom hors-ligne.

@@ -1,4 +1,4 @@
-"""Génère les tuiles MNT 3D locales (encodage Terrarium RGB sans artefacts, zooms 10..13)."""
+"""Génère les tuiles MNT 3D locales continues (sans couture ni 404, zooms 10..13) depuis fandriana_dem_30m.tif."""
 
 from __future__ import annotations
 
@@ -7,14 +7,16 @@ import shutil
 from pathlib import Path
 
 import numpy as np
-from osgeo import gdal
+from osgeo import gdal, osr
 from PIL import Image
 
 gdal.UseExceptions()
+osr.UseExceptions()
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 DEM_30M = PROJECT_DIR / "data" / "processed" / "fandriana_dem_30m.tif"
 OUT_DIR = PROJECT_DIR / "frontend" / "data" / "dem_tiles"
+PAD_BOUNDS_WGS84 = (47.05, -20.68, 47.85, -19.92)
 
 
 def encode_terrarium_rgb(elev: np.ndarray) -> np.ndarray:
@@ -26,16 +28,32 @@ def encode_terrarium_rgb(elev: np.ndarray) -> np.ndarray:
     return np.stack([r, g, b], axis=-1)
 
 
+def _wgs84_bounds_to_3857(w: float, s: float, e: float, n: float) -> tuple[float, float, float, float]:
+    src = osr.SpatialReference()
+    src.ImportFromEPSG(4326)
+    src.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    dst = osr.SpatialReference()
+    dst.ImportFromEPSG(3857)
+    dst.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    tx = osr.CoordinateTransformation(src, dst)
+    x0, y0, _ = tx.TransformPoint(w, s)
+    x1, y1, _ = tx.TransformPoint(e, n)
+    return (x0, y0, x1, y1)
+
+
 def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
     if not DEM_30M.exists():
         raise FileNotFoundError(f"MNT 30 m introuvable : {DEM_30M}")
 
     dem_3857 = PROJECT_DIR / "data" / "processed" / "_tmp_fandriana_dem_3857.tif"
+    b3857 = _wgs84_bounds_to_3857(*PAD_BOUNDS_WGS84)
+
     gdal.Warp(
         str(dem_3857),
         str(DEM_30M),
         format="GTiff",
         dstSRS="EPSG:3857",
+        outputBounds=b3857,
         xRes=30.0,
         yRes=30.0,
         resampleAlg="bilinear",
@@ -43,10 +61,10 @@ def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
         dstNodata=-9999.0,
     )
 
-    # Combler doucement les bords hors polygone du district pour éviter toute falaise artificielle
+    # Comblement global continu en une seule passe (zéro couture entre tuiles)
     ds = gdal.Open(str(dem_3857), gdal.GA_Update)
     band = ds.GetRasterBand(1)
-    gdal.FillNodata(targetBand=band, maskBand=None, maxSearchDist=400, smoothingIterations=2)
+    gdal.FillNodata(targetBand=band, maskBand=None, maxSearchDist=800, smoothingIterations=2)
     gt = ds.GetGeoTransform()
     w, h = ds.RasterXSize, ds.RasterYSize
     elev = band.ReadAsArray().astype(np.float32)
@@ -61,20 +79,20 @@ def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
         shutil.rmtree(OUT_DIR)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    xmin, ymax = gt[0], gt[3]
-    xmax, ymin = xmin + w * gt[1], ymax + h * gt[5]
+    # Grille uniforme couvrant strictement [47.18, -20.52, 47.72, -20.02] + marge à chaque zoom
     origin = 20037508.342789244
     world_m = 2.0 * origin
+    cov_w, cov_s, cov_e, cov_n = _wgs84_bounds_to_3857(47.14, -20.56, 47.76, -19.98)
     src_ds = gdal.Open(str(dem_3857))
     count = 0
 
     for z in range(min_zoom, max_zoom + 1):
         n = 1 << z
         tile_m = world_m / n
-        x_start = max(0, int(math.floor((xmin + origin) / tile_m)))
-        x_end = min(n - 1, int(math.floor((xmax + origin) / tile_m)))
-        y_start = max(0, int(math.floor((origin - ymax) / tile_m)))
-        y_end = min(n - 1, int(math.floor((origin - ymin) / tile_m)))
+        x_start = max(0, int(math.floor((cov_w + origin) / tile_m)))
+        x_end = min(n - 1, int(math.floor((cov_e + origin) / tile_m)))
+        y_start = max(0, int(math.floor((origin - cov_n) / tile_m)))
+        y_end = min(n - 1, int(math.floor((origin - cov_s) / tile_m)))
 
         for tx in range(x_start, x_end + 1):
             tx_min = -origin + tx * tile_m
@@ -92,24 +110,10 @@ def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
                     width=256,
                     height=256,
                     resampleAlg="bilinear",
-                    srcNodata=-9999.0,
-                    dstNodata=-9999.0,
                 )
                 tile_elev = mem.GetRasterBand(1).ReadAsArray().astype(np.float32)
-                t_valid = tile_elev > -9000.0
-                if not np.all(t_valid):
-                    if np.any(t_valid):
-                        gdal.FillNodata(
-                            targetBand=mem.GetRasterBand(1),
-                            maskBand=None,
-                            maxSearchDist=260,
-                            smoothingIterations=1,
-                        )
-                        tile_elev = mem.GetRasterBand(1).ReadAsArray().astype(np.float32)
-                    t_valid2 = tile_elev > -9000.0
-                    tile_elev = np.where(t_valid2, tile_elev, fallback)
                 mem = None
-                rgb = encode_terrarium_rgb(tile_elev)
+                rgb = encode_terrarium_rgb(np.where(tile_elev > -9000.0, tile_elev, fallback))
                 Image.fromarray(rgb, mode="RGB").save(tx_dir / f"{ty}.png", optimize=True)
                 count += 1
 
@@ -120,4 +124,4 @@ def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
 
 if __name__ == "__main__":
     n_tiles = build_dem_tiles()
-    print(f"[DEM 3D] {n_tiles} tuiles Terrarium lissées générées dans {OUT_DIR}")
+    print(f"[DEM 3D] {n_tiles} tuiles Terrarium continues générées dans {OUT_DIR}")

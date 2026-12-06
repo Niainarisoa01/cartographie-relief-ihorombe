@@ -82,7 +82,14 @@
     if (!map) return;
 
     const bounds = map.getBounds();
+    const center = map.getCenter();
     const z = map.getZoom();
+    const tilted = map.getPitch() > 30;
+    const inNearView = (lon, lat) => {
+      if (!bounds.contains([lon, lat])) return false;
+      if (!tilted) return true;
+      return Math.hypot(lon - center.lng, lat - center.lat) <= 0.14;
+    };
 
     clearMarkers(fktMarkers);
     const showFkt = document.getElementById("toggleFktLayer")?.checked && z >= 12.2;
@@ -90,7 +97,7 @@
       let count = 0;
       for (const fkt of fktLabelsList) {
         if (fkt.center_lon == null || fkt.center_lat == null) continue;
-        if (!bounds.contains([fkt.center_lon, fkt.center_lat])) continue;
+        if (!inNearView(fkt.center_lon, fkt.center_lat)) continue;
         const el = document.createElement("div");
         el.className = "fkt-map-label";
         el.textContent = fkt.name;
@@ -110,7 +117,7 @@
       for (const feat of state.infraGeoJson.features) {
         if (!feat.geometry || feat.geometry.type !== "Point") continue;
         const [lon, lat] = feat.geometry.coordinates;
-        if (!bounds.contains([lon, lat])) continue;
+        if (!inNearView(lon, lat)) continue;
         const p = feat.properties || {};
         const el = document.createElement("div");
         el.className = "infra-map-label";
@@ -128,7 +135,7 @@
     if (z >= 12.2 && hydroLabels.length) {
       let count = 0;
       for (const lbl of hydroLabels) {
-        if (!bounds.contains([lbl.lon, lbl.lat])) continue;
+        if (!inNearView(lbl.lon, lbl.lat)) continue;
         const el = document.createElement("div");
         el.className = lbl.kind === "water" ? "water-map-label" : "road-map-label";
         el.textContent = lbl.name;
@@ -149,7 +156,7 @@
       for (const feat of state.visibleHousesGeoJson.features) {
         const p = feat.properties || {};
         if (p.lon == null || p.lat == null) continue;
-        if (!bounds.contains([p.lon, p.lat])) continue;
+        if (!inNearView(p.lon, p.lat)) continue;
         if (p.name && String(p.name).trim()) named.push(p);
         else unnamed.push(p);
       }

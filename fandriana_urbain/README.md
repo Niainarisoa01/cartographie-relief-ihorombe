@@ -23,7 +23,7 @@ Application opérationnelle de gestion territoriale par bâtiment et par ménage
 # Appliquer les migrations Alembic
 cd fandriana_urbain && ../.venv/bin/alembic upgrade head
 
-# Exécuter les 13 tests d'intégration (Phases 0, 1 et 2)
+# Exécuter les 14 tests d'intégration (Phases 0, 1, 2 & Satellite local)
 cd fandriana_urbain && ../.venv/bin/pytest -v
 
 # Sauvegarde quotidienne chiffrée (AES-256-CBC PBKDF2)

@@ -88,15 +88,15 @@
     if (!map) return;
     const exagEl = document.getElementById("exagSelect");
     const exag = exagEl ? parseFloat(exagEl.value || "1.8") : 1.8;
-    try {
-      if (enabled) {
-        map.setTerrain({ source: "terrain-dem", exaggeration: exag });
-      } else {
-        map.setTerrain(null);
+    const run = () => {
+      try {
+        map.setTerrain(enabled ? { source: "terrain-dem", exaggeration: exag } : null);
+      } catch (e) {
+        // ignore if WebGL terrain unavailable
       }
-    } catch (e) {
-      // ignore if WebGL terrain unavailable
-    }
+    };
+    if (map.isStyleLoaded()) run();
+    else map.once("load", run);
   }
 
   function toggle3dMode() {
@@ -112,11 +112,12 @@
     if (exagEl) exagEl.hidden = !is3dMode;
     if (map.getLayer("houses-3d")) {
       map.setLayoutProperty("houses-3d", "visibility", is3dMode ? "visible" : "none");
-      map.setLayoutProperty("houses-fill", "visibility", is3dMode ? "none" : "visible");
+      map.setLayoutProperty("houses-fill", "visibility", "visible");
       map.setLayoutProperty("houses-outline", "visibility", is3dMode ? "none" : "visible");
     }
+    map.stop();
     applyTerrain3d(is3dMode);
-    map.easeTo({ pitch: is3dMode ? 58 : 18, duration: 600 });
+    map.easeTo({ pitch: is3dMode ? 55 : 18, duration: 550 });
   }
 
   function applyBasemapMode(mode) {

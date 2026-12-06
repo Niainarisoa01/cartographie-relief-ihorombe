@@ -188,7 +188,8 @@
         center: DISTRICT_CENTER,
         zoom: DISTRICT_ZOOM,
         pitch: 18,
-        maxPitch: 75,
+        maxPitch: 66,
+        maxBounds: [[46.92, -20.75], [47.98, -19.80]],
         style: app.mapStyle.buildMapStyle(isDark),
       });
       state.map = map;
