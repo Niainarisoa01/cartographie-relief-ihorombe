@@ -94,8 +94,9 @@
             <div class="legend-item"><span class="road-swatch road-primary"></span><span>RN / Axe goudronné (primary)</span></div>
             <div class="legend-item"><span class="road-swatch road-secondary"></span><span>Route secondaire (secondary)</span></div>
             <div class="legend-item"><span class="road-swatch road-tertiary"></span><span>Route communale (tertiary)</span></div>
-            <div class="legend-item"><span class="road-swatch road-local"></span><span>Rue résidentielle</span></div>
-            <div class="legend-item"><span class="road-swatch road-track"></span><span>Piste rurale / chemin</span></div>
+            <div class="legend-item"><span class="road-swatch road-local"></span><span>Rue résidentielle / desserte</span></div>
+            <div class="legend-item"><span class="road-swatch road-track"></span><span>Piste rurale / charretière (track)</span></div>
+            <div class="legend-item"><span class="road-swatch road-path"></span><span>Sentier villageois (path >= z13.5)</span></div>
             <div class="legend-item"><span class="legend-dot dot-edu"></span><span>EPP / CEG / Lycée</span></div>
             <div class="legend-item"><span class="legend-dot dot-health"></span><span>CSB / CHRD Santé</span></div>
             <div class="legend-item"><span class="legend-dot dot-water"></span><span>Point d'eau potable</span></div>
@@ -171,6 +172,10 @@
         <label class="check-row">
           <input type="checkbox" id="toggleHydroLayer" checked />
           <span>Hydrographie (Fleuves, lacs, talwegs MNT)</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleRoadsLayer" checked />
+          <span>Voirie, pistes rurales &amp; sentiers (OSM)</span>
         </label>
         <label class="check-row">
           <input type="checkbox" id="toggleHazardLayer" />

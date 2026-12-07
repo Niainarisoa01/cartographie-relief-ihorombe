@@ -260,9 +260,24 @@
           },
         },
         {
+          id: "roads-paths",
+          type: "line",
+          source: "roads",
+          minzoom: 13.5,
+          filter: ["in", ["get", "highway"], ["literal", ["path", "footway", "steps", "pedestrian", "corridor"]]],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": isDark ? "#A1A1AA" : "#78716C",
+            "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 0.8, 16.5, 1.5],
+            "line-dasharray": [2, 1.5],
+            "line-opacity": 0.74,
+          },
+        },
+        {
           id: "roads-casing",
           type: "line",
           source: "roads",
+          filter: ["!", ["in", ["get", "highway"], ["literal", ["path", "footway", "steps", "pedestrian", "corridor"]]]],
           layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ROAD_SORT_KEY },
           paint: {
             "line-color": [
@@ -274,11 +289,9 @@
             ],
             "line-width": ROAD_CASING_WIDTH,
             "line-opacity": [
-              "match", ["get", "highway"],
-              "primary", 0.95,
-              "secondary", 0.9,
-              "tertiary", 0.85,
-              0.7,
+              "interpolate", ["linear"], ["zoom"],
+              10, ["match", ["get", "highway"], "primary", 0.95, "secondary", 0.9, "tertiary", 0.85, "track", 0, 0.45],
+              12.2, ["match", ["get", "highway"], "primary", 0.95, "secondary", 0.9, "tertiary", 0.85, "track", 0.45, 0.7],
             ],
           },
         },
@@ -286,6 +299,7 @@
           id: "roads-line",
           type: "line",
           source: "roads",
+          filter: ["!", ["in", ["get", "highway"], ["literal", ["path", "footway", "steps", "pedestrian", "corridor"]]]],
           layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ROAD_SORT_KEY },
           paint: {
             "line-color": [
@@ -294,9 +308,16 @@
               "secondary", "#F59E0B",
               "tertiary", "#FACC15",
               "residential", localFill,
+              "service", localFill,
+              "track", "#C28E5C",
               trackFill,
             ],
             "line-width": ROAD_LINE_WIDTH,
+            "line-opacity": [
+              "interpolate", ["linear"], ["zoom"],
+              10, ["match", ["get", "highway"], "primary", 1, "secondary", 1, "tertiary", 1, "track", 0, 0.7],
+              12.2, ["match", ["get", "highway"], "track", 0.86, 1],
+            ],
           },
         },
         {

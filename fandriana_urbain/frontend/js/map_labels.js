@@ -9,7 +9,13 @@
     secondary: "Route secondaire (RIP)",
     tertiary: "Route communale / tertiaire",
     residential: "Rue urbaine / résidentielle",
-    unclassified: "Piste rurale / chemin",
+    service: "Voie d'accès / desserte",
+    unclassified: "Voie rurale de liaison",
+    track: "Piste rurale / charretière",
+    path: "Sentier villageois (à pied / moto)",
+    footway: "Cheminement piéton",
+    steps: "Escaliers / passage rural",
+    pedestrian: "Voie piétonne",
   };
 
   const INFRA_SHORT = {
@@ -242,13 +248,14 @@
         }
       }
 
-      const roadHits = map.queryRenderedFeatures(e.point, { layers: ["roads-line"] });
+      const roadHits = map.queryRenderedFeatures(e.point, { layers: ["roads-line", "roads-paths"] });
       if (roadHits.length) {
         const p = roadHits[0].properties || {};
         const cat = ROAD_LABELS[p.highway] || p.highway || "Voirie";
+        const extra = p.surface ? "Surface : " + p.surface : p.tracktype ? "Classe : " + p.tracktype : "";
         showTooltipAt(e.point.x, e.point.y, [
           cat,
-          p.name ? "Nom : " + p.name : "Réseau routier (" + (p.highway || "-") + ")",
+          (p.name ? "Nom : " + p.name : "Réseau OSM (" + (p.highway || "-") + ")") + (extra ? " • " + extra : ""),
         ]);
         return;
       }

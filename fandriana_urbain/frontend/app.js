@@ -197,6 +197,12 @@
       state.map.setLayoutProperty("waterways-line", "visibility", vis);
     }
   });
+  document.getElementById("toggleRoadsLayer").addEventListener("change", (e) => {
+    const vis = e.target.checked ? "visible" : "none";
+    if (state.map && state.map.getLayer("roads-casing")) state.map.setLayoutProperty("roads-casing", "visibility", vis);
+    if (state.map && state.map.getLayer("roads-line")) state.map.setLayoutProperty("roads-line", "visibility", vis);
+    if (state.map && state.map.getLayer("roads-paths")) state.map.setLayoutProperty("roads-paths", "visibility", vis);
+  });
   document.getElementById("toggleHouseLabels").addEventListener("change", (e) => {
     if (e.target.checked && state.map && state.map.getZoom() < 14.5) {
       ui.showToast("Zoomez davantage (>= 14.5) pour afficher les noms des bâtiments.");

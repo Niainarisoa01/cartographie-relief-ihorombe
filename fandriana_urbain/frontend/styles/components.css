@@ -505,7 +505,8 @@
 .road-secondary { height: 5px; background: #F59E0B; border: 1px solid #92400E; }
 .road-tertiary { height: 4px; background: #FACC15; border: 1px solid #78350F; }
 .road-local { height: 3px; background: #E4E4E7; border: 1px solid #71717A; }
-.road-track { height: 2px; background: #A1A1AA; }
+.road-track { height: 2.5px; background: #C28E5C; }
+.road-path { height: 0; border-top: 2px dashed #78716C; }
 
 .legend-details summary {
   cursor: pointer;

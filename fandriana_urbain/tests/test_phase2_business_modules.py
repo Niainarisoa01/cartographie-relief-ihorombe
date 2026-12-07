@@ -393,3 +393,14 @@ def test_hydrography_water_bodies_and_search(client, p2_accounts):
     assert r_bw.status_code == 200
     assert len(r_bw.json()["features"]) == 1
     assert r_bw.json()["features"][0]["properties"]["kind"] == "water"
+
+
+def test_full_roads_network_coverage():
+    import json
+
+    roads_path = PROJECT_DIR / "frontend" / "data" / "roads.geojson"
+    fc = json.loads(roads_path.read_text(encoding="utf-8"))
+    feats = fc.get("features", [])
+    assert len(feats) >= 5000
+    hw_types = {f["properties"].get("highway") for f in feats}
+    assert {"primary", "secondary", "tertiary", "residential", "unclassified", "track", "path"}.issubset(hw_types)
