@@ -1,6 +1,13 @@
 """Façade compatibilité pour l'accès PostgreSQL + PostGIS."""
 
-from analytics_repo import get_accessibility_buffers_geojson, get_charts_analytics
+from analytics_repo import (
+    get_accessibility_buffers_geojson,
+    get_charts_analytics,
+    get_forests_geojson,
+    get_forests_stats,
+    get_water_bodies_geojson,
+    get_water_bodies_stats,
+)
 from attachments_repo import delete_attachment, get_attachment_file, list_attachments, save_attachment
 from auth_repo import (
     authenticate_user,
@@ -82,10 +89,14 @@ __all__ = [
     "get_dsn",
     "get_fokontany",
     "get_fokontany_accessibility",
+    "get_forests_geojson",
+    "get_forests_stats",
     "get_house",
     "get_resilience_contingency_summary",
     "get_session_user",
     "get_stats",
+    "get_water_bodies_geojson",
+    "get_water_bodies_stats",
     "init_pool",
     "list_activities",
     "list_attachments",

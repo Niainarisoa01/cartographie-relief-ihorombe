@@ -12,6 +12,8 @@
     commune: "search-badge-com",
     infrastructure: "search-badge-inf",
     project: "search-badge-prj",
+    forest: "search-badge-fst",
+    water: "search-badge-wat",
     house: "search-badge-house",
   };
 
@@ -152,6 +154,55 @@
         map.flyTo({ center: [item.lon, item.lat], zoom: 15.5, duration: 850 });
       }
       ui.showToast("Projet " + item.badge + " : " + item.label);
+      return;
+    }
+
+    if (item.kind === "forest") {
+      state.activeHouseSearch = "";
+      dom.searchInput.value = item.label;
+      const fstCheck = document.getElementById("toggleForestLayer");
+      if (fstCheck) {
+        fstCheck.checked = true;
+        if (map && map.getLayer("forests-fill")) map.setLayoutProperty("forests-fill", "visibility", "visible");
+        if (map && map.getLayer("forests-line")) map.setLayoutProperty("forests-line", "visibility", "visible");
+      }
+      await highlightAdminBoundary("forest", item.id).catch(() => {});
+      if (map) {
+        if (Array.isArray(item.bbox) && item.bbox.length === 4) {
+          map.fitBounds(
+            [[item.bbox[0], item.bbox[1]], [item.bbox[2], item.bbox[3]]],
+            { padding: 56, maxZoom: 15.5, duration: 850 }
+          );
+        } else if (item.lon != null && item.lat != null) {
+          map.flyTo({ center: [item.lon, item.lat], zoom: 14.8, duration: 850 });
+        }
+      }
+      ui.showToast("Forêt : " + item.label + " (" + item.commune + ")");
+      return;
+    }
+
+    if (item.kind === "water") {
+      state.activeHouseSearch = "";
+      dom.searchInput.value = item.label;
+      const hyCheck = document.getElementById("toggleHydroLayer");
+      if (hyCheck) {
+        hyCheck.checked = true;
+        if (map && map.getLayer("water-bodies-fill")) map.setLayoutProperty("water-bodies-fill", "visibility", "visible");
+        if (map && map.getLayer("water-bodies-line")) map.setLayoutProperty("water-bodies-line", "visibility", "visible");
+        if (map && map.getLayer("waterways-line")) map.setLayoutProperty("waterways-line", "visibility", "visible");
+      }
+      await highlightAdminBoundary("water", item.id).catch(() => {});
+      if (map) {
+        if (Array.isArray(item.bbox) && item.bbox.length === 4) {
+          map.fitBounds(
+            [[item.bbox[0], item.bbox[1]], [item.bbox[2], item.bbox[3]]],
+            { padding: 56, maxZoom: 16.0, duration: 850 }
+          );
+        } else if (item.lon != null && item.lat != null) {
+          map.flyTo({ center: [item.lon, item.lat], zoom: 15.2, duration: 850 });
+        }
+      }
+      ui.showToast("Hydrographie : " + item.label + " (" + item.commune + ")");
       return;
     }
 

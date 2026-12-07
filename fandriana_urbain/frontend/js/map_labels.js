@@ -252,6 +252,44 @@
         ]);
         return;
       }
+
+      if (map.getLayer("water-bodies-fill")) {
+        const wbHits = map.queryRenderedFeatures(e.point, { layers: ["water-bodies-fill"] });
+        if (wbHits.length) {
+          const p = wbHits[0].properties || {};
+          const loc = [p.commune, p.fokontany].filter(Boolean).join(" / ");
+          showTooltipAt(e.point.x, e.point.y, [
+            "Eau / Lac : " + (p.name || p.code),
+            (p.area_ha != null ? p.area_ha + " ha" : "") + (loc ? " • " + loc : ""),
+            "Type : " + (p.water_type || "-") + " • " + (p.source || ""),
+          ]);
+          return;
+        }
+      }
+
+      const wwHits = map.queryRenderedFeatures(e.point, { layers: ["waterways-line"] });
+      if (wwHits.length) {
+        const p = wwHits[0].properties || {};
+        showTooltipAt(e.point.x, e.point.y, [
+          "Cours d'eau (" + (p.waterway || "hydraulique") + ")",
+          p.name ? "Nom : " + p.name : "Source : " + (p.source || "OpenStreetMap / MNT"),
+        ]);
+        return;
+      }
+
+      if (map.getLayer("forests-fill")) {
+        const fstHits = map.queryRenderedFeatures(e.point, { layers: ["forests-fill"] });
+        if (fstHits.length) {
+          const p = fstHits[0].properties || {};
+          const loc = [p.commune, p.fokontany].filter(Boolean).join(" / ");
+          showTooltipAt(e.point.x, e.point.y, [
+            "Forêt / Boisement : " + (p.name || p.code),
+            (p.area_ha != null ? p.area_ha + " ha" : "") + (loc ? " • " + loc : ""),
+            "Source : " + (p.source || "-"),
+          ]);
+          return;
+        }
+      }
       hideTooltip();
     });
 

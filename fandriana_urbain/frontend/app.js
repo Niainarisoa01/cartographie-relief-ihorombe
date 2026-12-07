@@ -176,6 +176,27 @@
       state.map.setLayoutProperty("projects-pt", "visibility", vis);
     }
   });
+  document.getElementById("toggleForestLayer").addEventListener("change", (e) => {
+    const vis = e.target.checked ? "visible" : "none";
+    if (state.map && state.map.getLayer("forests-fill")) {
+      state.map.setLayoutProperty("forests-fill", "visibility", vis);
+    }
+    if (state.map && state.map.getLayer("forests-line")) {
+      state.map.setLayoutProperty("forests-line", "visibility", vis);
+    }
+  });
+  document.getElementById("toggleHydroLayer").addEventListener("change", (e) => {
+    const vis = e.target.checked ? "visible" : "none";
+    if (state.map && state.map.getLayer("water-bodies-fill")) {
+      state.map.setLayoutProperty("water-bodies-fill", "visibility", vis);
+    }
+    if (state.map && state.map.getLayer("water-bodies-line")) {
+      state.map.setLayoutProperty("water-bodies-line", "visibility", vis);
+    }
+    if (state.map && state.map.getLayer("waterways-line")) {
+      state.map.setLayoutProperty("waterways-line", "visibility", vis);
+    }
+  });
   document.getElementById("toggleHouseLabels").addEventListener("change", (e) => {
     if (e.target.checked && state.map && state.map.getZoom() < 14.5) {
       ui.showToast("Zoomez davantage (>= 14.5) pour afficher les noms des bâtiments.");

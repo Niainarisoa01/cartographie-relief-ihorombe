@@ -331,3 +331,65 @@ def test_territorial_search_fokontany_commune_and_rbac(client, p2_accounts):
 
     # Requête vide -> liste vide propre
     assert client.get("/api/search?q=").json()["results"] == []
+
+
+def test_forests_layer_stats_and_search(client, p2_accounts):
+    u_chef, p_chef = p2_accounts["chef_district"]
+    assert client.post("/api/auth/login", json={"username": u_chef, "password": p_chef}).status_code == 200
+
+    r_stats = client.get("/api/forests/stats")
+    assert r_stats.status_code == 200
+    st = r_stats.json()
+    assert st["count_zones"] >= 3000
+    assert st["total_ha"] >= 35000.0
+    assert len(st["by_type"]) >= 1
+
+    r_geo = client.get("/api/forests.geojson?commune=Fandriana")
+    assert r_geo.status_code == 200
+    fgeo = r_geo.json()
+    assert fgeo["type"] == "FeatureCollection"
+    assert len(fgeo["features"]) >= 10
+    sample = fgeo["features"][0]
+    assert sample["geometry"]["type"] in ("Polygon", "MultiPolygon")
+    assert sample["properties"]["area_ha"] > 0
+
+    r_s = client.get("/api/search?q=Massif&kind=forest")
+    assert r_s.status_code == 200
+    hits = r_s.json()["results"]
+    assert len(hits) >= 1
+    assert hits[0]["kind"] == "forest"
+
+    r_bf = client.get(f"/api/search/boundary.geojson?kind=forest&id={hits[0]['id']}")
+    assert r_bf.status_code == 200
+    assert len(r_bf.json()["features"]) == 1
+    assert r_bf.json()["features"][0]["properties"]["kind"] == "forest"
+
+
+def test_hydrography_water_bodies_and_search(client, p2_accounts):
+    u_chef, p_chef = p2_accounts["chef_district"]
+    assert client.post("/api/auth/login", json={"username": u_chef, "password": p_chef}).status_code == 200
+
+    r_stats = client.get("/api/water-bodies/stats")
+    assert r_stats.status_code == 200
+    st = r_stats.json()
+    assert st["count_bodies"] >= 300
+    assert st["total_ha"] >= 300.0
+    assert len(st["by_type"]) >= 1
+
+    r_geo = client.get("/api/water-bodies.geojson")
+    assert r_geo.status_code == 200
+    wgeo = r_geo.json()
+    assert wgeo["type"] == "FeatureCollection"
+    assert len(wgeo["features"]) >= 300
+    assert wgeo["features"][0]["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+    r_s = client.get("/api/search?q=Plan&kind=water")
+    assert r_s.status_code == 200
+    hits = r_s.json()["results"]
+    assert len(hits) >= 1
+    assert hits[0]["kind"] == "water"
+
+    r_bw = client.get(f"/api/search/boundary.geojson?kind=water&id={hits[0]['id']}")
+    assert r_bw.status_code == 200
+    assert len(r_bw.json()["features"]) == 1
+    assert r_bw.json()["features"][0]["properties"]["kind"] == "water"

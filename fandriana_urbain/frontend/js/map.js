@@ -160,7 +160,7 @@
   async function initMapAndData() {
     ui.renderLegend(dom.colorMode.value);
 
-    const [stats, recentEvents, fktGeo, fktList, infGeo, prjGeo, hzGeo] = await Promise.all([
+    const [stats, recentEvents, fktGeo, fktList, infGeo, prjGeo, hzGeo, fstGeo, wbGeo] = await Promise.all([
       ui.apiJson("/api/stats"),
       ui.apiJson("/api/events?limit=35"),
       ui.apiJson("/api/fokontany.geojson"),
@@ -168,6 +168,8 @@
       ui.apiJson("/api/infrastructures.geojson"),
       ui.apiJson("/api/projects.geojson"),
       ui.apiJson("/api/risks/hazards.geojson"),
+      ui.apiJson("/api/forests.geojson"),
+      ui.apiJson("/api/water-bodies.geojson"),
     ]);
 
     state.fokontanyGeoJson = fktGeo;
@@ -175,6 +177,8 @@
     state.infraGeoJson = infGeo;
     state.projectsGeoJson = prjGeo;
     state.hazardsGeoJson = hzGeo;
+    state.forestsGeoJson = fstGeo;
+    state.waterBodiesGeoJson = wbGeo;
     ui.updateStatsUi(stats);
     ui.renderLiveFeed(recentEvents);
 
@@ -272,6 +276,8 @@
       if (state.map.getSource("infrastructures")) state.map.getSource("infrastructures").setData(state.infraGeoJson);
       if (state.map.getSource("projects")) state.map.getSource("projects").setData(state.projectsGeoJson);
       if (state.map.getSource("hazards")) state.map.getSource("hazards").setData(state.hazardsGeoJson);
+      if (state.map.getSource("forests")) state.map.getSource("forests").setData(state.forestsGeoJson);
+      if (state.map.getSource("water-bodies")) state.map.getSource("water-bodies").setData(state.waterBodiesGeoJson);
     }
 
     renderCommuneMarkers();

@@ -108,6 +108,8 @@
     searchBoundaryGeoJson: { type: "FeatureCollection", features: [] },
     accessZonesGeoJson: null,
     infraGeoJson: { type: "FeatureCollection", features: [] },
+    forestsGeoJson: { type: "FeatureCollection", features: [] },
+    waterBodiesGeoJson: { type: "FeatureCollection", features: [] },
     projectsGeoJson: { type: "FeatureCollection", features: [] },
     hazardsGeoJson: { type: "FeatureCollection", features: [] },
     communeMarkers: [],

@@ -170,3 +170,187 @@ def get_charts_analytics(user: AuthUser, commune: str | None = None) -> dict[str
         "territorial_bars": bar_rows,
         "radar_scores": radar_scores,
     }
+
+
+def get_forests_geojson(user: AuthUser, commune: str | None = None) -> dict[str, Any]:
+    """Exporte les massifs forestiers (ESA WorldCover 10m + OSM) dans le périmètre RBAC."""
+    clauses, params = build_scope_clauses(user, "fz")
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    with get_cursor(commit=False) as cur:
+        cur.execute(
+            f"""
+            SELECT fz.id, fz.code, fz.name, fz.forest_type, fz.source, fz.area_ha,
+                   fz.lon, fz.lat,
+                   COALESCE(c.name, '') AS commune_name,
+                   COALESCE(f.name, '') AS fokontany_name,
+                   ST_AsGeoJSON(fz.geom) AS geom_json
+            FROM forest_zones fz
+            LEFT JOIN communes c ON c.id = fz.commune_id
+            LEFT JOIN fokontany f ON f.id = fz.fokontany_id
+            {where_sql}
+            ORDER BY fz.area_ha DESC
+            """,
+            params,
+        )
+        features = []
+        for r in cur.fetchall():
+            if not r["geom_json"]:
+                continue
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": int(r["id"]),
+                    "properties": {
+                        "id": int(r["id"]),
+                        "code": r["code"],
+                        "name": r["name"],
+                        "forest_type": r["forest_type"],
+                        "source": r["source"],
+                        "area_ha": round(float(r["area_ha"] or 0.0), 2),
+                        "commune": r["commune_name"],
+                        "fokontany": r["fokontany_name"],
+                        "lon": float(r["lon"]),
+                        "lat": float(r["lat"]),
+                    },
+                    "geometry": json.loads(r["geom_json"]),
+                }
+            )
+    return {"type": "FeatureCollection", "features": features}
+
+
+def get_forests_stats(user: AuthUser, commune: str | None = None) -> dict[str, Any]:
+    """Statistiques forestières agrégées (surface en ha, nombre de massifs, répartition par type)."""
+    clauses, params = build_scope_clauses(user, "fz")
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    with get_cursor(commit=False) as cur:
+        cur.execute(
+            f"""
+            SELECT COUNT(*) AS count_zones,
+                   COALESCE(ROUND(SUM(fz.area_ha)::numeric, 1), 0) AS total_ha
+            FROM forest_zones fz
+            LEFT JOIN communes c ON c.id = fz.commune_id
+            {where_sql}
+            """,
+            params,
+        )
+        tot = cur.fetchone()
+        cur.execute(
+            f"""
+            SELECT fz.forest_type, COUNT(*) AS cnt,
+                   COALESCE(ROUND(SUM(fz.area_ha)::numeric, 1), 0) AS area_ha
+            FROM forest_zones fz
+            LEFT JOIN communes c ON c.id = fz.commune_id
+            {where_sql}
+            GROUP BY fz.forest_type
+            ORDER BY area_ha DESC
+            """,
+            params,
+        )
+        by_type = [
+            {"forest_type": r["forest_type"], "count": int(r["cnt"]), "area_ha": float(r["area_ha"] or 0.0)}
+            for r in cur.fetchall()
+        ]
+    return {
+        "scope": commune or "District complet",
+        "count_zones": int(tot["count_zones"] or 0),
+        "total_ha": float(tot["total_ha"] or 0.0),
+        "by_type": by_type,
+    }
+
+
+def get_water_bodies_geojson(user: AuthUser, commune: str | None = None) -> dict[str, Any]:
+    """Exporte les lacs, retenues et larges fleuves (OSM + ESA WorldCover 10m) dans le périmètre RBAC."""
+    clauses, params = build_scope_clauses(user, "wb")
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    with get_cursor(commit=False) as cur:
+        cur.execute(
+            f"""
+            SELECT wb.id, wb.code, wb.name, wb.water_type, wb.source, wb.area_ha,
+                   wb.lon, wb.lat,
+                   COALESCE(c.name, '') AS commune_name,
+                   COALESCE(f.name, '') AS fokontany_name,
+                   ST_AsGeoJSON(wb.geom) AS geom_json
+            FROM water_bodies wb
+            LEFT JOIN communes c ON c.id = wb.commune_id
+            LEFT JOIN fokontany f ON f.id = wb.fokontany_id
+            {where_sql}
+            ORDER BY wb.area_ha DESC
+            """,
+            params,
+        )
+        features = []
+        for r in cur.fetchall():
+            if not r["geom_json"]:
+                continue
+            features.append(
+                {
+                    "type": "Feature",
+                    "id": int(r["id"]),
+                    "properties": {
+                        "id": int(r["id"]),
+                        "code": r["code"],
+                        "name": r["name"],
+                        "water_type": r["water_type"],
+                        "source": r["source"],
+                        "area_ha": round(float(r["area_ha"] or 0.0), 2),
+                        "commune": r["commune_name"],
+                        "fokontany": r["fokontany_name"],
+                        "lon": float(r["lon"]),
+                        "lat": float(r["lat"]),
+                    },
+                    "geometry": json.loads(r["geom_json"]),
+                }
+            )
+    return {"type": "FeatureCollection", "features": features}
+
+
+def get_water_bodies_stats(user: AuthUser, commune: str | None = None) -> dict[str, Any]:
+    """Statistiques agrégées des plans d'eau et larges fleuves (surface en ha, répartition)."""
+    clauses, params = build_scope_clauses(user, "wb")
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    with get_cursor(commit=False) as cur:
+        cur.execute(
+            f"""
+            SELECT COUNT(*) AS count_bodies,
+                   COALESCE(ROUND(SUM(wb.area_ha)::numeric, 1), 0) AS total_ha
+            FROM water_bodies wb
+            LEFT JOIN communes c ON c.id = wb.commune_id
+            {where_sql}
+            """,
+            params,
+        )
+        tot = cur.fetchone()
+        cur.execute(
+            f"""
+            SELECT wb.water_type, COUNT(*) AS cnt,
+                   COALESCE(ROUND(SUM(wb.area_ha)::numeric, 1), 0) AS area_ha
+            FROM water_bodies wb
+            LEFT JOIN communes c ON c.id = wb.commune_id
+            {where_sql}
+            GROUP BY wb.water_type
+            ORDER BY area_ha DESC
+            """,
+            params,
+        )
+        by_type = [
+            {"water_type": r["water_type"], "count": int(r["cnt"]), "area_ha": float(r["area_ha"] or 0.0)}
+            for r in cur.fetchall()
+        ]
+    return {
+        "scope": commune or "District complet",
+        "count_bodies": int(tot["count_bodies"] or 0),
+        "total_ha": float(tot["total_ha"] or 0.0),
+        "by_type": by_type,
+    }

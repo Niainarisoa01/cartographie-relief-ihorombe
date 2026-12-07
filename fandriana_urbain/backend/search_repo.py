@@ -8,7 +8,7 @@ from typing import Any
 from db_pool import get_cursor
 from security import AuthUser, build_scope_clauses
 
-VALID_KINDS = ("commune", "fokontany", "infrastructure", "project", "house")
+VALID_KINDS = ("commune", "fokontany", "infrastructure", "project", "forest", "water", "house")
 
 
 def _bbox_or_none(row: dict[str, Any]) -> list[float] | None:
@@ -293,6 +293,108 @@ def _search_houses(
     return out
 
 
+def _search_forests(
+    cur: Any, user: AuthUser, commune: str | None, like: str, prefix: str, exact: str, limit: int
+) -> list[dict[str, Any]]:
+    clauses, params = build_scope_clauses(user, "fz")
+    clauses.append(
+        "(fz.name ILIKE %s OR fz.code ILIKE %s OR fz.forest_type ILIKE %s OR fz.source ILIKE %s "
+        "OR COALESCE(c.name, '') ILIKE %s OR COALESCE(f.name, '') ILIKE %s)"
+    )
+    params.extend([like, like, like, like, like, like])
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+
+    where_sql = "WHERE " + " AND ".join(clauses)
+    cur.execute(
+        f"""
+        SELECT fz.id, fz.code, fz.name, fz.forest_type, fz.source, fz.area_ha, fz.lon, fz.lat,
+               COALESCE(c.name, 'District') AS commune_name, COALESCE(f.name, '') AS fokontany_name,
+               ST_XMin(fz.geom) AS xmin, ST_YMin(fz.geom) AS ymin,
+               ST_XMax(fz.geom) AS xmax, ST_YMax(fz.geom) AS ymax
+        FROM forest_zones fz
+        LEFT JOIN communes c ON c.id = fz.commune_id
+        LEFT JOIN fokontany f ON f.id = fz.fokontany_id
+        {where_sql}
+        ORDER BY CASE WHEN LOWER(fz.name) = %s THEN 0 WHEN fz.name ILIKE %s THEN 1 ELSE 2 END,
+                 fz.area_ha DESC
+        LIMIT %s
+        """,
+        params + [exact, prefix, limit],
+    )
+    out: list[dict[str, Any]] = []
+    for r in cur.fetchall():
+        loc = r["commune_name"] + (f" / {r['fokontany_name']}" if r["fokontany_name"] else "")
+        out.append(
+            {
+                "kind": "forest",
+                "id": str(r["id"]),
+                "label": r["name"],
+                "subtitle": f"{loc} • {float(r['area_ha']):.1f} ha • {r['source']}",
+                "badge": "Forêt",
+                "commune": r["commune_name"],
+                "fokontany": r["fokontany_name"],
+                "lon": float(r["lon"]),
+                "lat": float(r["lat"]),
+                "bbox": _bbox_or_none(r),
+                "meta": {"code": r["code"], "forest_type": r["forest_type"], "area_ha": float(r["area_ha"])},
+            }
+        )
+    return out
+
+
+def _search_water_bodies(
+    cur: Any, user: AuthUser, commune: str | None, like: str, prefix: str, exact: str, limit: int
+) -> list[dict[str, Any]]:
+    clauses, params = build_scope_clauses(user, "wb")
+    clauses.append(
+        "(wb.name ILIKE %s OR wb.code ILIKE %s OR wb.water_type ILIKE %s OR wb.source ILIKE %s "
+        "OR COALESCE(c.name, '') ILIKE %s OR COALESCE(f.name, '') ILIKE %s)"
+    )
+    params.extend([like, like, like, like, like, like])
+    if commune:
+        clauses.append("c.name = %s")
+        params.append(commune)
+
+    where_sql = "WHERE " + " AND ".join(clauses)
+    cur.execute(
+        f"""
+        SELECT wb.id, wb.code, wb.name, wb.water_type, wb.source, wb.area_ha, wb.lon, wb.lat,
+               COALESCE(c.name, 'District') AS commune_name, COALESCE(f.name, '') AS fokontany_name,
+               ST_XMin(wb.geom) AS xmin, ST_YMin(wb.geom) AS ymin,
+               ST_XMax(wb.geom) AS xmax, ST_YMax(wb.geom) AS ymax
+        FROM water_bodies wb
+        LEFT JOIN communes c ON c.id = wb.commune_id
+        LEFT JOIN fokontany f ON f.id = wb.fokontany_id
+        {where_sql}
+        ORDER BY CASE WHEN LOWER(wb.name) = %s THEN 0 WHEN wb.name ILIKE %s THEN 1 ELSE 2 END,
+                 wb.area_ha DESC
+        LIMIT %s
+        """,
+        params + [exact, prefix, limit],
+    )
+    out: list[dict[str, Any]] = []
+    for r in cur.fetchall():
+        loc = r["commune_name"] + (f" / {r['fokontany_name']}" if r["fokontany_name"] else "")
+        out.append(
+            {
+                "kind": "water",
+                "id": str(r["id"]),
+                "label": r["name"],
+                "subtitle": f"{loc} • {float(r['area_ha']):.1f} ha • {r['source']}",
+                "badge": "Eau",
+                "commune": r["commune_name"],
+                "fokontany": r["fokontany_name"],
+                "lon": float(r["lon"]),
+                "lat": float(r["lat"]),
+                "bbox": _bbox_or_none(r),
+                "meta": {"code": r["code"], "water_type": r["water_type"], "area_ha": float(r["area_ha"])},
+            }
+        )
+    return out
+
+
 def search_territorial(
     user: AuthUser,
     query: str,
@@ -321,6 +423,10 @@ def search_territorial(
             results.extend(_search_infrastructures(cur, user, commune, like, prefix, exact, cap if selected_kind else 5))
         if selected_kind in (None, "project"):
             results.extend(_search_projects(cur, user, commune, like, prefix, exact, cap if selected_kind else 4))
+        if selected_kind in (None, "forest"):
+            results.extend(_search_forests(cur, user, commune, like, prefix, exact, cap if selected_kind else 4))
+        if selected_kind in (None, "water"):
+            results.extend(_search_water_bodies(cur, user, commune, like, prefix, exact, cap if selected_kind else 4))
         if selected_kind in (None, "house"):
             results.extend(_search_houses(cur, user, commune, like, prefix, exact, cap if selected_kind else 6))
 
@@ -328,11 +434,85 @@ def search_territorial(
 
 
 def get_admin_boundary_geojson(user: AuthUser, kind: str, entity_id: int) -> dict[str, Any]:
-    """Retourne le polygone de limite administrative d'un Fokontany ou d'une Commune (RBAC)."""
-    if kind not in ("fokontany", "commune"):
+    """Retourne le polygone de limite d'un Fokontany, Commune, massif forestier ou plan d'eau (RBAC)."""
+    if kind not in ("fokontany", "commune", "forest", "water"):
         return {"type": "FeatureCollection", "features": []}
 
     with get_cursor(commit=False) as cur:
+        if kind == "water":
+            clauses, params = build_scope_clauses(user, "wb")
+            clauses.append("wb.id = %s")
+            params.append(entity_id)
+            cur.execute(
+                f"""
+                SELECT wb.id, wb.code, wb.name, wb.water_type, wb.area_ha,
+                       COALESCE(c.name, 'District') AS commune_name,
+                       ST_AsGeoJSON(wb.geom) AS geom_json
+                FROM water_bodies wb
+                LEFT JOIN communes c ON c.id = wb.commune_id
+                WHERE {' AND '.join(clauses)}
+                LIMIT 1
+                """,
+                params,
+            )
+            row = cur.fetchone()
+            if not row or not row["geom_json"]:
+                return {"type": "FeatureCollection", "features": []}
+            return {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "id": int(row["id"]),
+                        "properties": {
+                            "kind": "water",
+                            "id": int(row["id"]),
+                            "code": row["code"],
+                            "name": row["name"],
+                            "commune": row["commune_name"],
+                            "area_ha": float(row["area_ha"] or 0.0),
+                        },
+                        "geometry": json.loads(row["geom_json"]),
+                    }
+                ],
+            }
+        if kind == "forest":
+            clauses, params = build_scope_clauses(user, "fz")
+            clauses.append("fz.id = %s")
+            params.append(entity_id)
+            cur.execute(
+                f"""
+                SELECT fz.id, fz.code, fz.name, fz.forest_type, fz.area_ha,
+                       COALESCE(c.name, 'District') AS commune_name,
+                       ST_AsGeoJSON(fz.geom) AS geom_json
+                FROM forest_zones fz
+                LEFT JOIN communes c ON c.id = fz.commune_id
+                WHERE {' AND '.join(clauses)}
+                LIMIT 1
+                """,
+                params,
+            )
+            row = cur.fetchone()
+            if not row or not row["geom_json"]:
+                return {"type": "FeatureCollection", "features": []}
+            return {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "id": int(row["id"]),
+                        "properties": {
+                            "kind": "forest",
+                            "id": int(row["id"]),
+                            "code": row["code"],
+                            "name": row["name"],
+                            "commune": row["commune_name"],
+                            "area_ha": float(row["area_ha"] or 0.0),
+                        },
+                        "geometry": json.loads(row["geom_json"]),
+                    }
+                ],
+            }
         if kind == "fokontany":
             clauses = ["f.id = %s"]
             params: list[Any] = [entity_id]

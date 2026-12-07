@@ -520,6 +520,11 @@
 .dot-water { background: #0284C7; border-radius: 50%; }
 .dot-market { background: #D97706; border-radius: 50%; }
 .dot-public { background: #6D28D9; border-radius: 50%; }
+.swatch-forest-esa { background: #15803D; border-color: #14532D; }
+.swatch-forest-osm { background: #22C55E; border-color: #15803D; }
+.swatch-water-lake { background: #0EA5E9; border-color: #0369A1; }
+.road-hydro-river { height: 4px; background: #1D4ED8; }
+.road-hydro-stream { height: 2px; background: #38BDF8; }
 
 .charts-grid {
   display: grid;
@@ -732,6 +737,8 @@
 .search-badge-com { background: var(--primary-soft); color: var(--primary); }
 .search-badge-inf { background: var(--success-soft); color: var(--success); }
 .search-badge-prj { background: var(--warning-soft); color: var(--warning); }
+.search-badge-fst { background: var(--success-soft); color: var(--success); }
+.search-badge-wat { background: var(--info-soft); color: var(--info); }
 .search-badge-house { background: var(--surface-alt); color: var(--text); }
 
 .search-empty {

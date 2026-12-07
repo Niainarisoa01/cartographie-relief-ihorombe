@@ -84,8 +84,13 @@
         </div>
         <div class="legend-list" id="legendList"></div>
         <details class="legend-details">
-          <summary>Légende Voirie &amp; Équipements publics</summary>
-          <div class="legend-list mt-section" aria-label="Hiérarchie des routes et équipements">
+          <summary>Légende Voirie, Hydrographie, Forêts &amp; Équip.</summary>
+          <div class="legend-list mt-section" aria-label="Hiérarchie des routes, cours d'eau, forêts et équipements">
+            <div class="legend-item"><span class="legend-dot swatch-water-lake"></span><span>Lac / Plan d'eau / Fleuve (ESA 10 m + OSM)</span></div>
+            <div class="legend-item"><span class="road-swatch road-hydro-river"></span><span>Fleuve / Rivière principale (OSM)</span></div>
+            <div class="legend-item"><span class="road-swatch road-hydro-stream"></span><span>Ruisseau / Canal / Talweg MNT</span></div>
+            <div class="legend-item"><span class="legend-dot swatch-forest-esa"></span><span>Couvert forestier dense (ESA 10 m)</span></div>
+            <div class="legend-item"><span class="legend-dot swatch-forest-osm"></span><span>Forêt / Boisement (OSM)</span></div>
             <div class="legend-item"><span class="road-swatch road-primary"></span><span>RN / Axe goudronné (primary)</span></div>
             <div class="legend-item"><span class="road-swatch road-secondary"></span><span>Route secondaire (secondary)</span></div>
             <div class="legend-item"><span class="road-swatch road-tertiary"></span><span>Route communale (tertiary)</span></div>
@@ -110,6 +115,8 @@
             <option value="commune">Communes uniquement</option>
             <option value="infrastructure">Infrastructures &amp; Services</option>
             <option value="project">Projets PCD / PRD</option>
+            <option value="forest">Forêts &amp; Boisements</option>
+            <option value="water">Cours d'eau &amp; Lacs</option>
             <option value="house">Bâtiments / Maisons (ID, adresse)</option>
           </select>
         </div>
@@ -156,6 +163,14 @@
         <label class="check-row">
           <input type="checkbox" id="toggleInfraLayer" checked />
           <span>Infrastructures &amp; Services publics</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleForestLayer" checked />
+          <span>Couvert forestier (ESA 10 m + OSM)</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggleHydroLayer" checked />
+          <span>Hydrographie (Fleuves, lacs, talwegs MNT)</span>
         </label>
         <label class="check-row">
           <input type="checkbox" id="toggleHazardLayer" />

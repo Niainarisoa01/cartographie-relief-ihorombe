@@ -93,6 +93,38 @@ def api_charts_analytics(
     return db.get_charts_analytics(user, commune=commune)
 
 
+@router.get("/forests.geojson")
+def api_forests_geojson(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> JSONResponse:
+    return JSONResponse(content=db.get_forests_geojson(user, commune=commune))
+
+
+@router.get("/forests/stats")
+def api_forests_stats(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> dict[str, Any]:
+    return db.get_forests_stats(user, commune=commune)
+
+
+@router.get("/water-bodies.geojson")
+def api_water_bodies_geojson(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> JSONResponse:
+    return JSONResponse(content=db.get_water_bodies_geojson(user, commune=commune))
+
+
+@router.get("/water-bodies/stats")
+def api_water_bodies_stats(
+    commune: str | None = Query(default=None, max_length=80),
+    user: AuthUser = Depends(get_current_user),
+) -> dict[str, Any]:
+    return db.get_water_bodies_stats(user, commune=commune)
+
+
 # ---------------------------------------------------------------------------
 # 2. Économie locale & Fiscalité communale (IFPB/IFT restreinte)
 # ---------------------------------------------------------------------------
@@ -267,7 +299,7 @@ def api_territorial_search(
 
 @router.get("/search/boundary.geojson")
 def api_search_boundary_geojson(
-    kind: str = Query(..., pattern="^(fokontany|commune)$"),
+    kind: str = Query(..., pattern="^(fokontany|commune|forest|water)$"),
     id: int = Query(..., ge=1),
     user: AuthUser = Depends(get_current_user),
 ) -> JSONResponse:

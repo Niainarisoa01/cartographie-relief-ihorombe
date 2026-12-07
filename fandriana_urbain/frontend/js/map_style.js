@@ -69,6 +69,8 @@
         "search-boundary": { type: "geojson", data: state.searchBoundaryGeoJson },
         "access-zones": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
         hazards: { type: "geojson", data: state.hazardsGeoJson },
+        forests: { type: "geojson", data: state.forestsGeoJson },
+        "water-bodies": { type: "geojson", data: state.waterBodiesGeoJson },
         infrastructures: { type: "geojson", data: state.infraGeoJson },
         projects: { type: "geojson", data: state.projectsGeoJson },
         roads: { type: "geojson", data: "./data/roads.geojson" },
@@ -100,6 +102,37 @@
           },
         },
         {
+          id: "forests-fill",
+          type: "fill",
+          source: "forests",
+          paint: {
+            "fill-color": [
+              "match", ["get", "forest_type"],
+              "aire_protegee", "#047857",
+              "foret_osm", "#16A34A",
+              "boisement_osm", "#22C55E",
+              "#15803D",
+            ],
+            "fill-opacity": 0.36,
+          },
+        },
+        {
+          id: "forests-line",
+          type: "line",
+          source: "forests",
+          minzoom: 11,
+          paint: {
+            "line-color": [
+              "match", ["get", "forest_type"],
+              "boisement_osm", "#16A34A",
+              "foret_osm", "#15803D",
+              "#14532D",
+            ],
+            "line-width": 1.0,
+            "line-opacity": 0.72,
+          },
+        },
+        {
           id: "contours-line",
           type: "line",
           source: "contours",
@@ -128,8 +161,8 @@
           type: "fill",
           source: "search-boundary",
           paint: {
-            "fill-color": ["match", ["get", "kind"], "commune", "#2563EB", "#6D28D9"],
-            "fill-opacity": ["match", ["get", "kind"], "commune", 0.08, 0.12],
+            "fill-color": ["match", ["get", "kind"], "commune", "#2563EB", "forest", "#15803D", "water", "#0284C7", "#6D28D9"],
+            "fill-opacity": ["match", ["get", "kind"], "commune", 0.08, "forest", 0.22, "water", 0.35, 0.12],
           },
         },
         {
@@ -182,7 +215,50 @@
           layout: { visibility: "none" },
           paint: { "fill-color": "#B91C1C", "fill-opacity": 0.24 },
         },
-        { id: "waterways-line", type: "line", source: "waterways", paint: { "line-color": "#2563EB", "line-width": 1.7, "line-opacity": 0.72 } },
+        {
+          id: "water-bodies-fill",
+          type: "fill",
+          source: "water-bodies",
+          paint: {
+            "fill-color": [
+              "match", ["get", "water_type"],
+              "lac_osm", "#0284C7",
+              "retenue_eau", "#0369A1",
+              "zone_humide", "#0D9488",
+              "#0EA5E9",
+            ],
+            "fill-opacity": ["match", ["get", "water_type"], "zone_humide", 0.42, 0.72],
+          },
+        },
+        {
+          id: "water-bodies-line",
+          type: "line",
+          source: "water-bodies",
+          paint: { "line-color": "#0369A1", "line-width": 1.1, "line-opacity": 0.85 },
+        },
+        {
+          id: "waterways-line",
+          type: "line",
+          source: "waterways",
+          paint: {
+            "line-color": [
+              "match", ["get", "waterway"],
+              "river", "#1D4ED8",
+              "canal", "#0891B2",
+              "drain", "#0891B2",
+              "ditch", "#0891B2",
+              "talweg_mnt", "#38BDF8",
+              "#2563EB",
+            ],
+            "line-width": [
+              "interpolate", ["linear"], ["zoom"],
+              10, ["match", ["get", "waterway"], "river", 2.1, "talweg_mnt", 0.65, 1.0],
+              14, ["match", ["get", "waterway"], "river", 3.6, "talweg_mnt", 1.1, 1.8],
+              17, ["match", ["get", "waterway"], "river", 5.2, "talweg_mnt", 1.5, 2.4],
+            ],
+            "line-opacity": ["match", ["get", "waterway"], "talweg_mnt", 0.56, 0.86],
+          },
+        },
         {
           id: "roads-casing",
           type: "line",
@@ -271,7 +347,7 @@
           type: "line",
           source: "search-boundary",
           paint: {
-            "line-color": ["match", ["get", "kind"], "commune", "#1D4ED8", "#6D28D9"],
+            "line-color": ["match", ["get", "kind"], "commune", "#1D4ED8", "forest", "#15803D", "water", "#0284C7", "#6D28D9"],
             "line-width": 3.4,
           },
         },
