@@ -286,7 +286,11 @@ cd fandriana_urbain
 cp .env.example .env
 # Renseigner PGPASSWORD, SESSION_SECRET et COOKIE_SECURE=true dans .env
 docker compose up -d --build
+# Migrations appliquées explicitement (jamais au démarrage implicite de l'API)
+docker compose run --rm api alembic upgrade head
 ```
+
+L'image API (`fandriana_urbain/Dockerfile`) repose sur `ghcr.io/osgeo/gdal:ubuntu-small-3.13.3` (GDAL aligné sur `requirements.txt`), s'exécute sous un utilisateur non root et expose un healthcheck `/api/health`. Le contexte de build est la **racine du dépôt** (pour partager `requirements.txt`) : `docker build -f fandriana_urbain/Dockerfile .`. Le fichier `.dockerignore` à la racine (lu par le builder classique comme par BuildKit) fonctionne en **liste blanche** : seuls `requirements.txt`, `backend/`, `alembic/`, `alembic.ini` et `frontend/` (hors tuiles générées) entrent dans le contexte ; secrets `.env.local`, base `pgdata`, sauvegardes, pièces jointes et données brutes en sont exclus par construction. Les données (base PostGIS, MBTiles satellite, tuiles MNT) ne sont pas incluses dans l'image.
 
 ---
 
@@ -360,14 +364,31 @@ docker compose up -d --build
 
 ## 10. Tests automatisés et qualité logicielle
 
-Les tests d'intégration s'exécutent contre la base **PostgreSQL + PostGIS réelle** (avec données Fandriana complètes) :
+La suite comprend des **tests unitaires** (sans base ni réseau) et des **tests d'intégration** marqués `integration`, exécutés contre la base **PostgreSQL + PostGIS réelle** (données Fandriana complètes). Si PostGIS est injoignable, les tests d'intégration échouent avec un message explicite (jamais de saut silencieux).
 
 ```bash
-cd fandriana_urbain
-../.venv/bin/pytest -v
+# Tests unitaires seuls (rapides, utilisés en CI)
+cd fandriana_urbain && ../.venv/bin/pytest -m "not integration" -q
+
+# Suite complète : démarrer PostGIS, appliquer les migrations, lancer tous les tests
+bash fandriana_urbain/scripts/pg_local.sh start
+bash fandriana_urbain/scripts/prepare_test_db.sh
+cd fandriana_urbain && ../.venv/bin/pytest -q
+
+# Vérification de restauration d'une sauvegarde chiffrée (base temporaire, nettoyage automatique)
+bash fandriana_urbain/scripts/test_backup_restore.sh
+
+# Qualité
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/python scripts/check_file_limits.py . --max 500
 ```
 
-Couverture actuelle (**`14 passed in 16.19s`**, 0 avertissement) :
+État vérifié le 13/12/2026 : **`35 passed`** (16 unitaires + 19 d'intégration). La CI GitHub (`.github/workflows/quality.yml`) exécute compilation, Ruff, tests unitaires, plafond de taille, `pip-audit`, validation `docker compose config` et construction de l'image API ; les tests d'intégration restent locaux (base de 97 359 bâtiments).
+
+- **`tests/test_osm_overpass.py`** (16 tests unitaires) : JSON Overpass mal formé, réponse/flux trop volumineux, nombre d'éléments borné, coordonnées invalides (NaN, hors plage, booléens, chaînes), étiquettes tronquées, cache corrompu, rotation des miroirs et échec après N tentatives, non-régression de la conversion des tronçons routiers.
+
+Tests d'intégration :
 - **`tests/test_phase0_security_and_postgis.py`** (6 tests) : rejet non authentifié (`401`), Argon2id + révocation session + CSRF (`403`), intégrité des 97 359 bâtiments `non_verifie`, isolation RBAC territoriale & masquage PII, workflow de certification terrain + immutabilité SQL d'`audit_logs`, requêtes spatiales BBOX + export GeoPackage `.gpkg`.
 - **`tests/test_phase1_fokontany_households_workflow.py`** (4 tests) : 302 Fokontany officiels & édition RBAC, gestion multi-ménages (`0..N`) + recalcul automatique `occupants` + masquage PII, rejet magic-bytes/taille et stockage hors racine web des pièces jointes, correction géométrique `archived_from` et fusion de doublons non destructive.
 - **`tests/test_phase2_business_modules.py`** (4 tests) : inventaire infrastructures & calcul PostGIS `ST_DWithin` (`/api/accessibility`), activités économiques & cloisonnement fiscal IFPB/IFT (`403` pour rôles non habilités), projets PCD/PRD + arbitrage déficitaire + synthèse risques BNGRC (`13 070` bâtis >= 16°), lecteur satellite local MBTiles + overzoom hors-ligne.

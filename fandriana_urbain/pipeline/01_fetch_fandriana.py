@@ -10,7 +10,6 @@ Sources :
 from __future__ import annotations
 
 import csv
-import io
 import json
 import shutil
 import time
@@ -23,7 +22,6 @@ from osgeo import ogr
 
 from config import (
     COPERNICUS_30M_TILE_URL,
-    DISTRICT_BBOX_WGS84,
     FRONTEND_DATA_DIR,
     FRONTEND_VENDOR_DIR,
     GADM_ADM4_URL,

@@ -12,7 +12,7 @@ import json
 import math
 from pathlib import Path
 
-from osgeo import gdal, ogr, osr
+from osgeo import gdal, ogr
 
 gdal.UseExceptions()
 ogr.UseExceptions()
@@ -44,7 +44,9 @@ def latlon_to_s2_l4_token(lat_deg: float, lon_deg: float) -> str:
         face = 2 if z >= 0 else 5
         u, v = (-x / z, -y / z) if z >= 0 else (y / (-z), x / (-z))
 
-    uv_to_st = lambda val: 0.5 * math.sqrt(1.0 + 3.0 * val) if val >= 0 else 1.0 - 0.5 * math.sqrt(1.0 - 3.0 * val)
+    def uv_to_st(val: float) -> float:
+        return 0.5 * math.sqrt(1.0 + 3.0 * val) if val >= 0 else 1.0 - 0.5 * math.sqrt(1.0 - 3.0 * val)
+
     s, t = uv_to_st(u), uv_to_st(v)
     n = 1 << 30
     i, j = max(0, min(n - 1, int(s * n))), max(0, min(n - 1, int(t * n)))

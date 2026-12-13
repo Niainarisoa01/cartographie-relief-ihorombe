@@ -1,0 +1,48 @@
+name: quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fast-checks:
+    # Contrôles rapides sans base de données ni données lourdes.
+    # Les tests d'intégration PostGIS (97 359 bâtiments) se lancent localement :
+    #   bash fandriana_urbain/scripts/pg_local.sh start
+    #   bash fandriana_urbain/scripts/prepare_test_db.sh
+    #   cd fandriana_urbain && ../.venv/bin/pytest -m integration
+    runs-on: ubuntu-24.04
+    container: ghcr.io/osgeo/gdal:ubuntu-small-3.13.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tooling
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends python3-venv python3-dev gcc libpq-dev
+          python3 -m venv --system-site-packages /opt/venv
+          grep -v '^GDAL==' requirements.txt > /tmp/req.txt
+          /opt/venv/bin/pip install -r /tmp/req.txt -r requirements-dev.txt
+      - name: Compile
+        run: /opt/venv/bin/python -m compileall -q src fandriana_urbain/backend fandriana_urbain/pipeline fandriana_urbain/tests
+      - name: Lint (ruff)
+        run: /opt/venv/bin/ruff check .
+      - name: Unit tests
+        working-directory: fandriana_urbain
+        run: /opt/venv/bin/pytest -m "not integration" -q
+      - name: File size limits
+        run: /opt/venv/bin/python scripts/check_file_limits.py . --max 500
+      - name: Dependency audit
+        run: /opt/venv/bin/pip-audit -r /tmp/req.txt
+
+  docker-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose file
+        working-directory: fandriana_urbain
+        run: cp .env.example .env && docker compose config --quiet && rm .env
+      - name: Build API image
+        run: DOCKER_BUILDKIT=1 docker build -t sig-district-api:ci -f fandriana_urbain/Dockerfile .

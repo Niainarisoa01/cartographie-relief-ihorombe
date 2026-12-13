@@ -9,12 +9,10 @@ from __future__ import annotations
 import heapq
 import json
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import requests
 from osgeo import gdal, ogr, osr
 from scipy.ndimage import gaussian_filter
 
@@ -25,20 +23,15 @@ sys.path.insert(0, str(PROJECT_DIR / "pipeline"))
 sys.path.insert(0, str(PROJECT_DIR / "backend"))
 
 from config import DISTRICT_BBOX_WGS84, FRONTEND_DATA_DIR, PROCESSED_DIR, RAW_DIR, ensure_dirs  # noqa: E402
+from osm_overpass import element_tags, fetch_overpass, geometry_points, load_cached_payload  # noqa: E402
 from db_pool import get_cursor, init_pool  # noqa: E402
-
-OVERPASS_ENDPOINTS = (
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-)
 
 
 def fetch_osm_full_hydro(bbox: tuple[float, float, float, float], dest_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Télécharge TOUTE l'hydrographie OSM (cours d'eau linéaires + plans d'eau/lacs polygonaux)."""
     cache_file = dest_dir / "district_hydro_full.json"
     if cache_file.exists() and cache_file.stat().st_size > 1000:
-        payload = json.loads(cache_file.read_text(encoding="utf-8"))
+        payload = load_cached_payload(cache_file)
         print(f"[OK] Hydrographie OSM complète en cache ({len(payload.get('elements', []))} éléments)")
     else:
         w, s, e, n = bbox
@@ -50,28 +43,14 @@ def fetch_osm_full_hydro(bbox: tuple[float, float, float, float], dest_dir: Path
             f'way["landuse"="reservoir"]({bb});'
             f");out geom;"
         )
-        payload = None
-        headers = {"User-Agent": "GestionUrbaineFandriana/1.0"}
-        for idx in range(6):
-            ep = OVERPASS_ENDPOINTS[idx % len(OVERPASS_ENDPOINTS)]
-            try:
-                print(f"[DL] Overpass hydrographie complète -> {ep}")
-                r = requests.post(ep, data={"data": ql}, headers=headers, timeout=60)
-                r.raise_for_status()
-                payload = r.json()
-                break
-            except Exception as exc:
-                print(f"[WARN] Tentative {idx + 1} échouée : {exc}")
-                time.sleep(2 * (idx + 1))
-        if payload is None:
-            raise RuntimeError("Impossible de télécharger l'hydrographie OSM.")
+        payload = fetch_overpass(ql, "hydrographie complète")
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         cache_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
     lines: list[dict[str, Any]] = []
     polygons: list[dict[str, Any]] = []
     for el in payload.get("elements", []):
-        tags = el.get("tags", {})
+        tags = element_tags(el)
         el_type = el.get("type")
         name = (tags.get("name") or "").strip()
 
@@ -83,15 +62,15 @@ def fetch_osm_full_hydro(bbox: tuple[float, float, float, float], dest_dir: Path
         if is_water_poly:
             rings: list[list[list[float]]] = []
             if el_type == "way":
-                pts = [[pt["lon"], pt["lat"]] for pt in el.get("geometry", [])]
+                pts = geometry_points(el.get("geometry"))
                 if len(pts) >= 4:
                     if pts[0] != pts[-1]:
                         pts.append(pts[0])
                     rings.append(pts)
             elif el_type == "relation":
-                for m in el.get("members", []):
+                for m in (el.get("members") if isinstance(el.get("members"), list) else []):
                     if m.get("type") == "way" and m.get("role", "") in ("outer", ""):
-                        pts = [[pt["lon"], pt["lat"]] for pt in m.get("geometry", [])]
+                        pts = geometry_points(m.get("geometry"))
                         if len(pts) >= 4:
                             if pts[0] != pts[-1]:
                                 pts.append(pts[0])
@@ -119,7 +98,7 @@ def fetch_osm_full_hydro(bbox: tuple[float, float, float, float], dest_dir: Path
 
         ww = (tags.get("waterway") or "").strip()
         if ww and el_type == "way":
-            coords = [[pt["lon"], pt["lat"]] for pt in el.get("geometry", [])]
+            coords = geometry_points(el.get("geometry"))
             if len(coords) >= 2:
                 lines.append(
                     {

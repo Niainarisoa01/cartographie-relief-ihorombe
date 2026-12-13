@@ -65,8 +65,6 @@ def build_dem_tiles(min_zoom: int = 10, max_zoom: int = 13) -> int:
     ds = gdal.Open(str(dem_3857), gdal.GA_Update)
     band = ds.GetRasterBand(1)
     gdal.FillNodata(targetBand=band, maskBand=None, maxSearchDist=800, smoothingIterations=2)
-    gt = ds.GetGeoTransform()
-    w, h = ds.RasterXSize, ds.RasterYSize
     elev = band.ReadAsArray().astype(np.float32)
     valid = elev > -9000.0
     fallback = float(np.median(elev[valid])) if np.any(valid) else 1400.0

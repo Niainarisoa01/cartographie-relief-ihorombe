@@ -5,12 +5,10 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
-import requests
 from osgeo import gdal, ogr, osr
 
 gdal.UseExceptions()
@@ -19,19 +17,14 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "pipeline"))
 sys.path.insert(0, str(PROJECT_DIR / "backend"))
 
-from config import DISTRICT_BBOX_WGS84, FRONTEND_DATA_DIR, PROCESSED_DIR, RAW_DIR, ensure_dirs  # noqa: E402
+from config import DISTRICT_BBOX_WGS84, FRONTEND_DATA_DIR, RAW_DIR, ensure_dirs  # noqa: E402
+from osm_overpass import OverpassError, element_tags, fetch_overpass, geometry_points  # noqa: E402
 from db_pool import get_cursor, init_pool  # noqa: E402
 
 WORLDCOVER_COG_URL = (
     "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/"
     "v200/2021/map/ESA_WorldCover_10m_2021_v200_S21E045_Map.tif"
 )
-OVERPASS_ENDPOINTS = (
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-)
-
 
 def fetch_osm_forests(bbox: tuple[float, float, float, float], dest_path: Path) -> dict[str, Any]:
     """Télécharge les polygones forestiers / boisements / aires protégées depuis Overpass."""
@@ -49,35 +42,28 @@ def fetch_osm_forests(bbox: tuple[float, float, float, float], dest_path: Path) 
         f");out geom;"
     )
     payload = None
-    headers = {"User-Agent": "GestionUrbaineFandriana/1.0"}
-    for idx in range(6):
-        ep = OVERPASS_ENDPOINTS[idx % len(OVERPASS_ENDPOINTS)]
-        try:
-            print(f"[DL] Overpass forêts -> {ep}")
-            r = requests.post(ep, data={"data": ql}, headers=headers, timeout=60)
-            r.raise_for_status()
-            payload = r.json()
-            break
-        except Exception as exc:
-            print(f"[WARN] Overpass tentative {idx + 1} échouée : {exc}")
-            time.sleep(2 * (idx + 1))
+    try:
+        payload = fetch_overpass(ql, "forêts")
+    except OverpassError as exc:
+        # Comportement historique conservé : la couche OSM reste vide, ESA WorldCover prend le relais.
+        print(f"[WARN] {exc} Couche forêts OSM vide.")
 
     features: list[dict[str, Any]] = []
     if payload:
         for el in payload.get("elements", []):
-            tags = el.get("tags", {})
+            tags = element_tags(el)
             el_type = el.get("type")
             ring_coords: list[list[list[float]]] = []
             if el_type == "way":
-                pts = [[pt["lon"], pt["lat"]] for pt in el.get("geometry", [])]
+                pts = geometry_points(el.get("geometry"))
                 if len(pts) >= 4:
                     if pts[0] != pts[-1]:
                         pts.append(pts[0])
                     ring_coords.append(pts)
             elif el_type == "relation":
-                for m in el.get("members", []):
+                for m in (el.get("members") if isinstance(el.get("members"), list) else []):
                     if m.get("type") == "way" and m.get("role", "") in ("outer", ""):
-                        pts = [[pt["lon"], pt["lat"]] for pt in m.get("geometry", [])]
+                        pts = geometry_points(m.get("geometry"))
                         if len(pts) >= 4:
                             if pts[0] != pts[-1]:
                                 pts.append(pts[0])

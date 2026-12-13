@@ -7,64 +7,38 @@ from __future__ import annotations
 
 import json
 import sys
-import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-import requests
 from osgeo import ogr
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "pipeline"))
 
 from config import DISTRICT_BBOX_WGS84, FRONTEND_DATA_DIR, RAW_DIR, ensure_dirs  # noqa: E402
-
-OVERPASS_ENDPOINTS = (
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+from osm_overpass import (  # noqa: E402
+    clean_tag,
+    element_tags,
+    fetch_overpass,
+    geometry_points,
+    load_cached_payload,
 )
 
+EXCLUDED_HIGHWAYS = ("route", "proposed", "construction")
 
-def fetch_missing_osm_highways(bbox: tuple[float, float, float, float], cache_path: Path) -> list[dict[str, Any]]:
-    if cache_path.exists() and cache_path.stat().st_size > 1000:
-        payload = json.loads(cache_path.read_text(encoding="utf-8"))
-        print(f"[OK] Pistes et sentiers OSM déjà en cache ({len(payload.get('elements', []))} éléments)")
-    else:
-        w, s, e, n = bbox
-        bb = f"{s:.4f},{w:.4f},{n:.4f},{e:.4f}"
-        ql = (
-            f'[out:json][timeout:60];way["highway"]'
-            f'["highway"!~"^(primary|secondary|tertiary|unclassified|residential)$"]({bb});out geom;'
-        )
-        payload = None
-        headers = {"User-Agent": "GestionUrbaineFandriana/1.0"}
-        for idx in range(6):
-            ep = OVERPASS_ENDPOINTS[idx % len(OVERPASS_ENDPOINTS)]
-            try:
-                print(f"[DL] Overpass pistes/sentiers -> {ep}")
-                r = requests.post(ep, data={"data": ql}, headers=headers, timeout=60)
-                r.raise_for_status()
-                payload = r.json()
-                break
-            except Exception as exc:
-                print(f"[WARN] Tentative {idx + 1} échouée : {exc}")
-                time.sleep(2 * (idx + 1))
-        if payload is None:
-            raise RuntimeError("Impossible de télécharger les pistes et sentiers OSM.")
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
+def highway_features_from_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Transforme une réponse Overpass validée en tronçons GeoJSON (pure, testable)."""
     feats: list[dict[str, Any]] = []
     for el in payload.get("elements", []):
         if el.get("type") != "way":
             continue
-        tags = el.get("tags", {})
-        hw = (tags.get("highway") or "").strip()
-        if not hw or hw in ("route", "proposed", "construction"):
+        tags = element_tags(el)
+        hw = clean_tag(tags, "highway")
+        if not hw or hw in EXCLUDED_HIGHWAYS:
             continue
-        coords = [[round(pt["lon"], 5), round(pt["lat"], 5)] for pt in el.get("geometry", [])]
+        coords = [[round(lon, 5), round(lat, 5)] for lon, lat in geometry_points(el.get("geometry"))]
         if len(coords) < 2:
             continue
         feats.append(
@@ -72,15 +46,32 @@ def fetch_missing_osm_highways(bbox: tuple[float, float, float, float], cache_pa
                 "type": "Feature",
                 "properties": {
                     "osm_id": f"way/{el.get('id')}",
-                    "name": (tags.get("name") or "").strip(),
+                    "name": clean_tag(tags, "name"),
                     "highway": hw,
-                    "surface": (tags.get("surface") or "").strip(),
-                    "tracktype": (tags.get("tracktype") or "").strip(),
+                    "surface": clean_tag(tags, "surface"),
+                    "tracktype": clean_tag(tags, "tracktype"),
                 },
                 "geometry": {"type": "LineString", "coordinates": coords},
             }
         )
     return feats
+
+
+def fetch_missing_osm_highways(bbox: tuple[float, float, float, float], cache_path: Path) -> list[dict[str, Any]]:
+    if cache_path.exists() and cache_path.stat().st_size > 1000:
+        payload = load_cached_payload(cache_path)
+        print(f"[OK] Pistes et sentiers OSM déjà en cache ({len(payload['elements'])} éléments)")
+    else:
+        w, s, e, n = bbox
+        bb = f"{s:.4f},{w:.4f},{n:.4f},{e:.4f}"
+        ql = (
+            f'[out:json][timeout:60];way["highway"]'
+            f'["highway"!~"^(primary|secondary|tertiary|unclassified|residential)$"]({bb});out geom;'
+        )
+        payload = fetch_overpass(ql, "pistes/sentiers")
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return highway_features_from_payload(payload)
 
 
 def build_full_roads_geojson() -> None:

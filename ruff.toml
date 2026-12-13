@@ -1,0 +1,13 @@
+# Configuration Ruff du dépôt (prioritaire sur toute configuration utilisateur globale).
+# Socle volontairement strict sur les erreurs réelles ; à élargir progressivement (I, UP, B).
+target-version = "py312"
+line-length = 130
+extend-exclude = [".venv", "data", "output", "fandriana_urbain/data", "fandriana_urbain/storage", "fandriana_urbain/backups"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B006", "B904"]
+
+[lint.per-file-ignores]
+# Scripts de pipeline : sys.path ajusté avant les imports locaux
+"fandriana_urbain/pipeline/*.py" = ["E402"]
+"fandriana_urbain/tests/*.py" = ["E402"]

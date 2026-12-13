@@ -1,0 +1,4 @@
+# Outils de qualité (CI et poste développeur) — non requis en production
+ruff==0.17.7
+mypy==2.4.1
+pip-audit==2.10.1
